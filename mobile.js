@@ -108,31 +108,15 @@ export async function showInstall(show) {
   const ios = touchMac || /iPhone|iPad|iPod/.test(navigator.userAgent);
   box.append(...(ios ? [...apple, ...android] : [...android, ...apple]));
   show(install, box);
-  try {
-    const response = await fetch("./downloads/android.json", { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) throw new Error("unavailable");
-    const { version, size, sha256 } = await response.json();
-    if (
-      !/^\d+\.\d+\.\d+$/.test(version) ||
-      !Number.isSafeInteger(size) ||
-      size <= 0 ||
-      !/^[a-f0-9]{64}$/.test(sha256)
-    )
-      throw new Error("metadata");
-    const link = el(
-      "a",
-      "primary",
-      `${download} · ${(size / 1000000).toLocaleString(locale, { maximumFractionDigits: 2 })} MB`,
-    );
-    link.download = "Feltwing.apk";
-    link.href = "./downloads/Feltwing.apk";
-    const details = el("details");
-    details.append(el("summary", "", `v${version} · SHA-256`), el("code", "", sha256));
-    action.replaceChildren(link, details);
-  } catch {
-    action.textContent = t("Сервис временно недоступен.");
-    const retry = el("button", "secondary", t("Повторить"));
-    retry.onclick = () => showInstall(show);
-    action.append(retry);
-  }
+  const { version, size, sha256 } = {"version": "1.7.0", "size": 1659796, "sha256": "40e526e4880b9319944566e439f780cd8f7d76791ab65eac86472066770b7a82"};
+  const link = el(
+    "a",
+    "primary",
+    `${download} · ${(size / 1000000).toLocaleString(locale, { maximumFractionDigits: 2 })} MB`,
+  );
+  link.download = "Feltwing.apk";
+  link.href = "./downloads/Feltwing.apk";
+  const details = el("details");
+  details.append(el("summary", "", `v${version} · SHA-256`), el("code", "", sha256));
+  action.replaceChildren(link, details);
 }
