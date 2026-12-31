@@ -1,0 +1,1069 @@
+import { languages, locale, lang, t, describe } from "./labels.js";
+import { draw, el, etch, icon, signs } from "./art.js";
+import { instructions, outcomes } from "./outcomes.js";
+import { watchViewport } from "./viewport.js";
+import { watchSession } from "./session.js";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js";
+
+const $ = (selector) => document.querySelector(selector);
+const modal = $("dialog"),
+  content = $("#content");
+const restoreKeyboard = watchViewport(modal);
+const text = (id, value) => {
+  $(`#${id}`).textContent = value;
+};
+const brandName = $(".brand").textContent.trim();
+const number = (n) => n.toLocaleString(locale);
+const russian = new Intl.PluralRules("ru");
+const credits = (n) =>
+  `${number(n)} ${lang === "ru" ? pluralRussian(n) : n === 1 ? t("кредит") : t("кредитов")}`;
+const date = (ms) =>
+  new Date(ms).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const names = {
+  cards: t("Карты"),
+  dice: t("Кости"),
+  wheel: t("Колесо"),
+  reels: t("Символы"),
+  hearts: t("Червы"),
+  spades: t("Пики"),
+  diamonds: t("Бубны"),
+  clubs: t("Трефы"),
+  odd: t("Нечёт"),
+  even: t("Чёт"),
+  seven: t("Семь"),
+  double: t("Дубль"),
+  ruby: t("Рубин"),
+  blue: t("Сапфир"),
+  gold: t("Золото"),
+  spin: t("Три знака"),
+};
+const games = {
+  cards: [
+    t("Угадай масть"),
+    t("Выберите масть"),
+    t("Открыть карту"),
+    t("Угадайте масть следующей карты"),
+    t(
+      "В колоде 52 карты без джокеров, по 13 каждой масти. Перед каждым раундом колода снова полная. При совпадении начисляется ставка ×4.",
+    ),
+  ],
+  dice: [
+    t("Две кости"),
+    t("Выберите исход"),
+    t("Бросить кости"),
+    t("Выберите сумму или дубль"),
+    t(
+      "Две независимые кости дают 36 равновероятных пар. Чётная или нечётная сумма даёт ×2. Сумма 7 или два одинаковых числа дают ×6. Учитывается только выбранный вариант.",
+    ),
+  ],
+  wheel: [
+    t("Цвет сектора"),
+    t("Выберите цвет"),
+    t("Крутить колесо"),
+    t("Цвет сектора под верхней стрелкой"),
+    t(
+      "У колеса 12 равных секторов. Шесть рубиновых дают ×2, четыре синих дают ×3, два золотых дают ×6. Выберите один цвет.",
+    ),
+  ],
+  reels: [
+    t("Три знака"),
+    t("Таблица совпадений"),
+    t("Открыть знаки"),
+    t("Два одинаковых знака вернут ставку"),
+    t(
+      "Три независимых позиции и четыре знака дают 64 равновероятных исхода. Три одинаковых знака дают ×7 (4 исхода), два возвращают ставку (36), разные дают 0 (24).",
+    ),
+  ],
+};
+const messages = {
+  invalid: t("Проверьте введённые данные."),
+  bad_profile: t("Проверьте имя и длину пароля."),
+  bad_credentials: t("Проверьте имя, пароль и новый код из приложения."),
+  bad_code: t("Нужен свежий шестизначный код."),
+  factor_password: t("Проверьте пароль и введите свежий код из текущего приложения."),
+  factor_expired: t("Время вышло. Начните замену приложения заново."),
+  factor_unknown: t(
+    "Не удалось проверить замену. Обновите страницу и проверьте доступ перед новой попыткой.",
+  ),
+  signup_expired: t("Время вышло. Начните сохранение профиля заново."),
+  name_taken: t("Имя уже занято."),
+  limit: t("Достигнут лимит ставок. Понизить ставку можно в пределах остатка."),
+  paused: t("Действует пауза."),
+  balance: t("Недостаточно кредитов для этой ставки."),
+  unauthorized: t("Сессия истекла. Обновите страницу и проверьте историю."),
+  forbidden: t("Доступ закрыт или сессия изменилась. Обновите страницу."),
+  conflict: t("Ход уже записан с другими параметрами."),
+  slow: t("Много запросов. Подождите минуту."),
+  unavailable: t("Сервис временно недоступен."),
+  offline: t("Нет ответа от сервера."),
+};
+let game = "cards",
+  choice = "hearts",
+  stake = 10,
+  account,
+  busy = false,
+  pending = null,
+  last = null,
+  offset = 0;
+const now = () => Date.now() + offset;
+const session = watchSession({ refresh: syncTab, end: endSession });
+function endSession() {
+  clearTimeout(factorTimer);
+  content.replaceChildren();
+  if (modal.open) modal.close();
+  account = null;
+  last = null;
+  pending = null;
+  document.title = `${t("Сессия завершена")} · ${brandName}`;
+  const page = el("main", "closed-session");
+  page.id = "session-ended";
+  const mark = el("img");
+  mark.src = "./mark.svg";
+  mark.alt = "";
+  const resume = button(
+    t("Вернуться в каталог"),
+    () => {
+      window.history.replaceState(null, "", "#lobby");
+      location.reload();
+    },
+    "resume-lobby",
+    "primary",
+  );
+  page.append(
+    mark,
+    el("h1", "", t("Сессия завершена")),
+    el(
+      "p",
+      "",
+      t("Срок сессии истёк или в другой вкладке сменился профиль. Откройте каталог, чтобы продолжить."),
+    ),
+    resume,
+  );
+  document.body.replaceChildren(page);
+  resume.focus();
+}
+async function syncTab() {
+  if (!account || session.closed) return;
+  if (busy) return session.schedule();
+  const previous = account;
+  try {
+    const state = await post("sync");
+    if (busy || previous !== account || session.closed) return;
+    if (state.csrf !== account.csrf || state.started !== account.started) return session.close();
+    session.observe(state);
+    if (state.role === "auditor") return;
+    if (
+      state.spent === account.spent &&
+      state.balance === account.balance &&
+      state.paused === account.paused &&
+      state.cap === account.cap &&
+      state.recent[0]?.id === account.recent[0]?.id &&
+      state.accepted === account.accepted
+    )
+      return;
+    update(state);
+    if ($("#wallet-summary") && modal.open) {
+      const focus = document.activeElement.id;
+      showWallet();
+      document.getElementById(focus)?.focus({ preventScroll: true });
+    }
+  } catch (error) {
+    if (["unauthorized", "forbidden"].includes(error.message)) session.close();
+  }
+}
+function pluralRussian(n) {
+  return russian.select(n) === "one" ? "кредит" : russian.select(n) === "few" ? "кредита" : "кредитов";
+}
+function localizePage() {
+  document.documentElement.lang = locale;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const source = node.data.trim();
+    if (source) node.data = node.data.replace(source, t(source));
+  }
+  for (const node of document.querySelectorAll("[title],[aria-label],[placeholder]")) {
+    for (const key of ["title", "aria-label", "placeholder"])
+      if (node.hasAttribute(key)) node.setAttribute(key, t(node.getAttribute(key)));
+  }
+  const language = $("#language");
+  for (const [id, label] of Object.entries(languages)) language.add(new Option(label, id));
+  language.value = lang;
+  text("lang-code", lang.toUpperCase());
+  $(".brand").setAttribute("aria-label", `${brandName} · ${t("Вернуться в каталог")}`);
+  language.onchange = () => {
+    try {
+      localStorage.setItem("feltwing.pages.lang", language.value);
+    } catch {
+      language.value = lang;
+      return;
+    }
+    location.reload();
+  };
+  if (!location.hash) window.history.replaceState(null, "", "#lobby");
+}
+localizePage();
+const compass = (value) =>
+  ({ С: "↑", СВ: "↗", В: "→", ЮВ: "↘", Ю: "↓", ЮЗ: "↙", З: "←", СЗ: "↖" })[value] ?? value;
+function localizeRound(round) {
+  if (round?.game === "l_wind" && lang !== "ru") round.result = round.result.map(compass);
+  return round;
+}
+for (const n of document.querySelectorAll("[data-icon]")) n.prepend(icon(n.dataset.icon));
+
+$("#install").append(install);
+$("#install").hidden = false;
+$("#install").onclick = () => showInstall(show);
+$("#profile").setAttribute("aria-label", device);
+
+function button(label, handler, id, cls = "secondary") {
+  const node = el("button", cls, label);
+  node.type = "button";
+  node.onclick = handler;
+  if (id) node.id = id;
+  return node;
+}
+function show(title, ...nodes) {
+  if (session?.closed) return;
+  text("dialog-title", title);
+  modal.classList.toggle("wide", title === t("История раундов"));
+  text("problem", "");
+  content.replaceChildren(...nodes.map((n) => (typeof n === "string" ? el("p", "", n) : n)));
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+  $("#close").focus();
+}
+$("#close").onclick = () => modal.close();
+let factorTimer;
+modal.addEventListener("cancel", (e) => {
+  if ($("#close").disabled) e.preventDefault();
+});
+modal.addEventListener("close", () => {
+  const cancel = Boolean($("#factor-code"));
+  clearTimeout(factorTimer);
+  content.replaceChildren();
+  if (cancel) run(() => post("factor-cancel"));
+});
+window.addEventListener("pagehide", () => {
+  if (modal.open && content.querySelector("code, input[type=password], input[name=code]")) {
+    content.replaceChildren();
+    modal.close();
+  }
+});
+function rules(id, preview = false) {
+  const spec = account.catalog[id];
+  const grid = el("table", "chances");
+  const header = grid.createTHead().insertRow();
+  for (const title of [id === "reels" ? t("Исход") : t("Выбор"), t("Вероятность"), t("Начислено")]) {
+    const th = el("th", "", title);
+    th.scope = "col";
+    header.append(th);
+  }
+  const labels = { triple: t("Тройка"), pair: t("Пара"), distinct: t("Все разные") };
+  const body = grid.createTBody();
+  for (const row of outcomes(id, spec)) {
+    const line = body.insertRow();
+    line.insertCell().textContent = id === "reels" ? labels[row.id] : optionLabel(id, row.id);
+    line.insertCell().textContent = `${number(row.numerator)} / ${number(row.denominator)}`;
+    line.insertCell().textContent = `×${number(row.mult)}`;
+  }
+  const action = preview
+    ? button(
+        t("Открыть стол"),
+        () => {
+          modal.close();
+          location.hash = id;
+        },
+        "preview-open",
+        "primary",
+      )
+    : button(t("Понятно"), () => modal.close(), null, "primary");
+  show(
+    games[id][0],
+    el("p", "guide-meta", `${spec.category} · ${spec.provider} · v${spec.version}`),
+    instructions(games[id][4], spec.options, lang),
+    grid,
+    t(
+      "Стоимость хода списывается сразу. Начисление включает ставку. При промахе теряется вся ставка. Каждый новый раунд независим.",
+    ),
+    t(
+      "В начале у гостя 1 000 виртуальных кредитов. При нулевом балансе игра останавливается. Покупать, передавать и обменивать кредиты нельзя. Денежных призов нет.",
+    ),
+    t(
+      "Только локальное демо для взрослых 21+. Возраст, личность и местоположение не проверяются. Документы и платёжные данные не нужны.",
+    ),
+    action,
+  );
+}
+$("#rules").onclick = () => rules(game);
+function featureDeck() {
+  const root = $(".feature");
+  const strip = $("#feature-select");
+  if (strip.children.length) return;
+  const posters = { cards: "queen", dice: "rouge", wheel: "brass" };
+  for (const [id, image] of Object.entries(posters)) {
+    const tab = button(
+      "",
+      () => {
+        root.dataset.theme = id;
+        $(".feature h2").textContent = games[id][0];
+        $(".feature .primary").href = `#${id}`;
+        $(".feature source").srcset = `./${image}-small.webp`;
+        $(".feature .showcase").src = `./${image}.webp`;
+        for (const node of strip.children) node.setAttribute("aria-pressed", node === tab);
+      },
+      null,
+      "deck-item",
+    );
+    tab.dataset.id = id;
+    tab.setAttribute("aria-pressed", id === "cards");
+    tab.setAttribute("aria-label", games[id][0]);
+    tab.title = games[id][0];
+    tab.append(icon(id));
+    strip.append(tab);
+  }
+  $("#feature-guide").disabled = false;
+  $("#feature-guide").onclick = () => rules(root.dataset.theme, true);
+}
+function status() {
+  if (!account || account.role === "auditor") return;
+  if (pending && !busy && $("#alert").hidden) offerRetry();
+  const { balance, paused, cap, spent } = account;
+  const pauseNotice = $("#pause-banner");
+  pauseNotice.hidden = paused <= now();
+  if (!pauseNotice.hidden) {
+    const message = t("Пауза до {0}", date(paused));
+    if (pauseNotice.textContent !== message) pauseNotice.textContent = message;
+  }
+  const block =
+    paused > now()
+      ? t("Пауза до {0}", date(paused))
+      : balance < stake
+        ? t("Недостаточно кредитов")
+        : spent + stake > cap
+          ? t("Ставка превышает остаток дневного лимита")
+          : "";
+  const result = last?.game === game ? `${description(last)}  ·  ${delta(last)}` : games[game][3];
+  text("status", block || (pending && !busy ? t("Результат не получен. Повторите запрос.") : result));
+  $("#play").disabled = Boolean(block || busy || pending);
+  text("play", busy ? t("Подождите…") : games[game][2]);
+  for (const b of document.querySelectorAll(".choices button")) b.disabled = busy || !!pending;
+}
+let lobbyScroll = 0;
+window.history.scrollRestoration = "manual";
+window.addEventListener(
+  "scroll",
+  () => {
+    if (!session?.closed && !$("#lobby").hidden && location.hash === "#lobby") lobbyScroll = window.scrollY;
+  },
+  { passive: true },
+);
+function navigate() {
+  if (session?.closed) return;
+  const id = location.hash.slice(1);
+  const invalid = account?.catalog && !Object.hasOwn(account.catalog, id);
+  const lobby = (id === "lobby" || invalid) && account?.role !== "auditor";
+  if (lobby && id !== "lobby") window.history.replaceState(null, "", "#lobby");
+  $("#lobby").hidden = !lobby;
+  $("#player").hidden = lobby || account?.role === "auditor";
+  if (lobby && account?.catalog) showTiles();
+  window.scrollTo(0, lobby ? lobbyScroll : 0);
+  game = Object.hasOwn(games, id) ? id : "cards";
+  document.title = `${lobby ? t("Все игры") : games[game][0]} · ${brandName}`;
+  for (const a of document.querySelectorAll("nav a")) {
+    if (a.hash === (lobby ? "#lobby" : `#${game}`)) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  if (account?.catalog) {
+    choice = last?.game === game ? last.choice : account.catalog[game].choices[0];
+    render();
+  }
+}
+window.addEventListener("hashchange", navigate);
+function render() {
+  const { role, balance, recent, catalog, stakes } = account;
+  const auditor = role === "auditor";
+  $("#auditor").hidden = !auditor;
+  $("#player").hidden = auditor || location.hash === "#lobby";
+  $("#lobby").hidden = auditor || location.hash !== "#lobby";
+  $("nav").hidden = auditor;
+  $(".wallet").hidden = auditor;
+  $("#profile").disabled = false;
+  if (auditor) return;
+  $("#history").disabled = false;
+  $("#rules").disabled = false;
+  $("#limits").disabled = false;
+  $("#wallet").disabled = false;
+  $("#wallet").setAttribute("aria-label", `${t("Баланс")} · ${credits(balance)}`);
+  text("balance", number(balance));
+  text("unit", credits(balance).split(" ").at(-1));
+  if (!$("#lobby").hidden) return;
+  const pattern = $(".felt .etch");
+  if (!pattern.firstChild) etch(pattern);
+  text("title", games[game][0]);
+  text("pick", games[game][1]);
+  const spec = catalog[game];
+  $("#choices").classList.toggle("extended", !!spec.options);
+  draw(game, last?.game === game ? last : null, spec);
+  const choices = $("#choices");
+  choices.replaceChildren();
+  if (game === "reels") {
+    for (const [value, label] of [
+      ["×1", t("Пара")],
+      ["×7", t("Тройка")],
+    ]) {
+      const block = el("div", "pay");
+      block.append(el("strong", "gold", value), el("span", "", label));
+      choices.append(block);
+    }
+  } else
+    for (const pick of spec.choices) {
+      const b = button("", () => {
+        choice = pick;
+        last = null;
+        draw(game, null, spec);
+        amount();
+      });
+      b.className = "";
+      b.dataset.choice = pick;
+      const option = spec.options?.find((opt) => opt.id === pick);
+      const sym = option
+        ? el("strong", "", `×${option.mult}`)
+        : game === "cards" || pick === "double"
+          ? icon(pick)
+          : el(
+              "strong",
+              pick,
+              { odd: "1,3…", even: "2,4…", seven: "7", ruby: "●", blue: "●", gold: "●" }[pick],
+            );
+      b.append(sym, el("span", "", option?.label ?? names[pick]));
+      choices.append(b);
+    }
+  $("#stakes").replaceChildren(
+    ...stakes.map((s) => {
+      const b = button(
+        String(s),
+        () => {
+          stake = s;
+          amount();
+        },
+        null,
+        "",
+      );
+      b.dataset.stake = s;
+      b.className = "chip";
+      return b;
+    }),
+  );
+  $("#recent").replaceChildren(table(recent.slice(0, 5)));
+  amount();
+}
+function amount() {
+  for (const b of document.querySelectorAll("[data-choice]"))
+    b.setAttribute("aria-pressed", b.dataset.choice === choice);
+  for (const b of document.querySelectorAll("[data-stake]"))
+    b.setAttribute("aria-pressed", Number(b.dataset.stake) === stake);
+  const spec = account.catalog[game],
+    mult = spec.mult[spec.choices.indexOf(choice)];
+  text("amount", credits(stake));
+  const odds = outcomes(game, spec).find((row) => row.id === choice);
+  text(
+    "chance",
+    game === "reels" ? t("Тройка · 1 из 16") : t("{0} из {1}", odds.numerator, odds.denominator),
+  );
+  text("return-label", game === "reels" ? t("За тройку") : t("При совпадении"));
+  text("reward", `×${mult}  ·  ${credits(mult * stake)}`);
+  text("net", `+${(mult - 1) * stake}${game === "reels" ? " / 0" : ""} / −${stake}`);
+  status();
+}
+function description(r) {
+  const [a, b] = r.result;
+  if (account.catalog[r.game]?.options) return lang === "ru" ? a : r.result.slice(1).join(" ");
+  if (r.game === "dice") return `${a} + ${b} = ${a + b}`;
+  if (r.game === "reels") return r.result.map((i) => signs[i]).join(" ");
+  if (r.game === "wheel") return `${names[a]} №${b}`;
+  return `${b} · ${names[a].toLowerCase()}`;
+}
+function delta(r) {
+  const n = r.payout - r.stake;
+  return n === 0 ? t("Возврат") : (n > 0 ? "+" : "−") + number(Math.abs(n));
+}
+function table(rounds) {
+  if (!rounds.length) {
+    const empty = el("div", "empty", t("Здесь появятся результаты ваших раундов"));
+    empty.prepend(icon("history"));
+    return empty;
+  }
+  const result = el("table", "history-table");
+  const header = result.createTHead().insertRow();
+  for (const label of [t("Игра"), t("Выбор"), t("Исход"), t("Ставка"), t("Итог")])
+    header.append(el("th", "", label));
+  const body = result.createTBody();
+  for (const r of rounds) {
+    const tr = body.insertRow();
+    const name = tr.insertCell();
+    const link = button(account.catalog[r.game].title, () => receipt(r, link), null, "round-link");
+    link.setAttribute("aria-label", `${t("Раунд")} №${r.id} · ${account.catalog[r.game].title}`);
+    name.append(link, el("small", "", date(r.created)));
+    tr.insertCell().textContent = optionLabel(r.game, r.choice);
+    const outcome = tr.insertCell();
+    outcome.textContent = description(r);
+    outcome.append(el("small", "", `№ ${r.id} · v${r.version}`));
+    tr.insertCell().textContent = r.stake;
+    const net = tr.insertCell();
+    net.textContent = delta(r);
+    net.className = r.payout > r.stake ? "plus" : r.payout === 0 ? "minus" : "";
+    for (const cell of tr.cells) cell.dataset.heading = header.cells[cell.cellIndex].textContent;
+  }
+  return result;
+}
+async function post(method, body = {}) {
+  const { offlinePost } = await import("./offline.js");
+  const result = await offlinePost(method === "sync" ? "state" : method, body);
+  if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
+  return result;
+}
+function update(a) {
+  if (session?.closed) return;
+  const first = !account;
+  a.recent?.forEach(localizeRound);
+  localizeRound(a.round);
+  if (a.catalog) installCatalog(a.catalog);
+  if (!a.catalog && a.role !== "auditor") {
+    a.catalog = account.catalog;
+    a.stakes = account.stakes;
+  }
+  account = a;
+  offset = a.now - Date.now();
+  if (first && a.catalog) recover();
+  if (a.round) last = a.round;
+  if (first) navigate();
+  if (!first || a.role === "auditor") render();
+}
+function remember(body) {
+  pending = body;
+  try {
+    if (body) sessionStorage.setItem("feltwing.pages.round", JSON.stringify({ started: account.started, body }));
+    else sessionStorage.removeItem("feltwing.pages.round");
+  } catch {
+    /* The active tab still has the idempotency key. */
+  }
+}
+function offerRetry() {
+  $("#alert").hidden = false;
+  const heading = t("Неподтверждённый ход");
+  $("#alert span").textContent =
+    `${heading} · ${names[pending.game]} · ${optionLabel(pending.game, pending.choice)} · ${credits(pending.stake)}`;
+  $("#retry").textContent = t("Повторить");
+  $("#retry").onclick = play;
+}
+function recover() {
+  let saved;
+  try {
+    saved = JSON.parse(sessionStorage.getItem("feltwing.pages.round"));
+  } catch {
+    return;
+  }
+  if (!saved) return;
+  const b = saved.body;
+  if (
+    saved.started !== account.started ||
+    typeof b?.game !== "string" ||
+    !Object.hasOwn(account.catalog, b.game) ||
+    !account.catalog[b.game].choices.includes(b.choice) ||
+    !account.stakes.includes(b.stake) ||
+    typeof b.request !== "string"
+  ) {
+    remember(null);
+    return;
+  }
+  last = account.recent.find((r) => r.request === b.request) ?? null;
+  if (last) {
+    stake = last.stake;
+    remember(null);
+    return;
+  }
+  pending = b;
+  offerRetry();
+}
+async function run(work, retry) {
+  if (busy || session?.closed) return;
+  busy = true;
+  $("#alert").hidden = true;
+  text("problem", "");
+  status();
+  const locked = Array.from(
+    document.querySelectorAll("dialog button:not(#close),#profile,#limits,#refresh,#rules"),
+  ).filter((n) => !n.disabled);
+  for (const n of locked) n.disabled = true;
+  try {
+    await work();
+  } catch (e) {
+    if (session?.closed) return;
+    const code = Object.hasOwn(messages, e.message) ? e.message : "offline";
+    if (modal.open) {
+      text("problem", messages[code]);
+      if ($("#factor-auth, #factor-code")) $("#problem").scrollIntoView({ block: "nearest" });
+    } else {
+      $("#alert span").textContent = messages[code];
+      $("#alert").hidden = false;
+      const again = pending ? play : retry;
+      $("#retry").textContent = again ? t("Повторить") : t("Закрыть");
+      $("#retry").onclick = () => {
+        if (again) again();
+        else $("#alert").hidden = true;
+      };
+    }
+    if (["paused", "balance", "limit"].includes(code)) {
+      try {
+        update(await post("state"));
+      } catch {
+        /* Keep the original failure visible. */
+      }
+    }
+  } finally {
+    busy = false;
+    for (const n of locked) n.disabled = false;
+    status();
+  }
+}
+function play() {
+  if (busy) return;
+  const body = pending ?? { game, choice, stake, request: crypto.randomUUID() };
+  const submit = () =>
+    run(async () => {
+      if (!account.accepted) update(await post("accept", { adult: true }));
+      remember(body);
+      const result = await post("play", body).catch((error) => {
+        if (
+          Object.hasOwn(messages, error.message) &&
+          !["offline", "unavailable", "slow"].includes(error.message)
+        )
+          remember(null);
+        throw error;
+      });
+      remember(null);
+      update(result);
+    }).then(() => {
+      if (!session?.closed) restoreKeyboard($("#play"));
+    });
+  if (account.accepted) submit();
+  else
+    show(
+      t("Первый раунд"),
+      t(
+        "Только для взрослых 21+. Это локальная симуляция без денег, платежей и призов. Возраст не проверяется, документы не нужны.",
+      ),
+      t(
+        "Будет списано {0}. Выбор — {1}. {2}",
+        credits(body.stake),
+        optionLabel(body.game, body.choice),
+        games[body.game][4],
+      ),
+      button(
+        t("Мне есть 21 год, сыграть"),
+        () => {
+          modal.close();
+          submit();
+        },
+        "accept",
+        "primary",
+      ),
+      button(t("Отмена"), () => modal.close()),
+    );
+}
+$("#play").onclick = play;
+
+function details(id, pairs) {
+  const list = el("dl", "facts");
+  list.id = id;
+  for (const [label, value, key] of pairs) {
+    const item = el("dd", "", value);
+    if (key) item.id = key;
+    list.append(el("dt", "", label), item);
+  }
+  return list;
+}
+function receipt(round, trigger) {
+  const previous = modal.open ? [...content.childNodes] : null;
+  const position = modal.scrollTop;
+  const back = () => {
+    if (!previous) return history();
+    show(t("История раундов"), ...previous);
+    modal.scrollTop = position;
+    trigger.focus({ preventScroll: true });
+  };
+  const stamp = new Date(round.created).toLocaleString(locale, { dateStyle: "short", timeStyle: "medium" });
+  const record = details("receipt", [
+    [t("Игра"), account.catalog[round.game].title],
+    [t("Время раунда"), stamp],
+    [t("Выбор"), optionLabel(round.game, round.choice)],
+    [t("Исход"), description(round)],
+    [t("Ставка"), credits(round.stake)],
+    [t("Начислено"), credits(round.payout)],
+    [t("Чистый итог"), delta(round), "round-net"],
+  ]);
+  show(
+    `${t("Раунд")} №${number(round.id)} · v${round.version}`,
+    record,
+    t("Итог учитывает стоимость хода. Все суммы в виртуальных кредитах."),
+    button(previous ? t("Вернуться к истории") : t("Вся история"), back, "back-to-history"),
+  );
+}
+function wallet() {
+  run(async () => {
+    update(await post("state"));
+    showWallet();
+  }, wallet);
+}
+function showWallet() {
+  const summary = details("wallet-summary", [
+    [t("Баланс"), credits(account.balance), "current-balance"],
+    [t("Ставки сегодня"), credits(account.spent), "spent-today"],
+    [t("Остаток дневного лимита"), credits(Math.max(0, account.cap - account.spent))],
+  ]);
+  const recent = el("section", "shortcuts");
+  const lastPlayed = [...new Set(account.recent.map((round) => round.game))].slice(0, 3);
+  if (lastPlayed.length) {
+    recent.append(el("h3", "", t("Недавние игры")));
+    for (const id of lastPlayed) {
+      const link = el("a", "", account.catalog[id].title);
+      const image = el("img");
+      image.src = `./cover-${id}.webp`;
+      image.alt = "";
+      link.prepend(image);
+      link.href = `#${id}`;
+      link.onclick = () => modal.close();
+      recent.append(link);
+    }
+  }
+  show(
+    t("Виртуальные кредиты"),
+    summary,
+    t("Дневной лимит обновляется в 00:00 UTC."),
+    ...(account.paused > now() ? [t("Пауза до {0}", date(account.paused))] : []),
+    ...(lastPlayed.length ? [recent] : []),
+    button(t("Лимиты и пауза"), limits, "summary-limits"),
+    button(t("Вся история"), () => history(), "summary-history", "primary"),
+  );
+}
+$("#wallet").onclick = wallet;
+function history(before = 0, previous = []) {
+  const oldHeight = modal.scrollHeight;
+  run(
+    async () => {
+      const { rounds } = await post("history", { before });
+      const all = previous.concat(rounds.map(localizeRound));
+      const more =
+        rounds.length === 20 ? [button(t("Показать ещё"), () => history(rounds.at(-1).id, all))] : [];
+      show(
+        t("История раундов"),
+        t("Итог учитывает стоимость хода. Все суммы в виртуальных кредитах."),
+        table(all),
+        ...more,
+      );
+      if (previous.length) {
+        const added = content.querySelectorAll(".round-link")[previous.length];
+        modal.scrollTop = oldHeight - modal.clientHeight;
+        added?.focus();
+      }
+    },
+    () => history(before, previous),
+  );
+}
+$("#history").onclick = () => history();
+
+function field(name, label, type = "text", autocomplete = "off") {
+  const wrap = el("label", "", label),
+    input = el("input");
+  input.name = name;
+  input.type = type;
+  input.required = true;
+  input.autocomplete = autocomplete;
+  if (name === "code") {
+    input.autocapitalize = "off";
+    input.spellcheck = false;
+    input.inputMode = "numeric";
+    input.pattern = "[0-9]{6}";
+    input.maxLength = 6;
+  }
+  if (name === "cap") {
+    input.min = 5;
+    input.step = 5;
+    input.max = account.cap;
+    input.value = account.cap;
+  }
+  if (name === "password") {
+    input.minLength = 15;
+  }
+  wrap.append(input);
+  return wrap;
+}
+function form(fields, label, handler) {
+  const f = el("form");
+  const submit = el("button", "primary", label);
+  submit.type = "submit";
+  f.append(...fields, submit);
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(f));
+    run(() => handler(data));
+  };
+  return f;
+}
+function limits() {
+  const pause = el("div", "row pause-options");
+  for (const [minutes, label] of [
+    [15, t("15 минут")],
+    [60, t("1 час")],
+    [1440, t("Сутки")],
+  ]) {
+    const b = button(label, () =>
+      run(async () => {
+        update(await post("pause", { minutes }));
+        modal.close();
+      }),
+    );
+    b.dataset.minutes = minutes;
+    pause.append(b);
+  }
+  show(
+    t("Лимиты и пауза"),
+    t(
+      "Сегодня поставлено {0} из {1}. Оборот обнуляется в 00:00 UTC. Лимит можно только снизить, он сохранится и на следующие дни.",
+      credits(account.spent),
+      number(account.cap),
+    ),
+    form([field("cap", t("Лимит кредитов в день"), "number")], t("Сохранить лимит"), async (data) => {
+      update(await post("limit", { cap: Number(data.cap) }));
+      modal.close();
+    }),
+    el("strong", "", t("Остановить игру на всех столах")),
+    t("Пауза начнётся сразу. Завершить её досрочно нельзя. Ограничения привязаны к этому счёту."),
+    pause,
+  );
+}
+$("#limits").onclick = limits;
+function profile() {
+  show(device, guest, saved,
+    button(t("Вся история"), () => history(), "device-history", "primary"),
+    button(t("Лимиты и пауза"), limits, "device-limits"));
+}
+$("#profile").onclick = profile;
+function start() {
+  run(async () => {
+    const s = await post("start");
+    update(s);
+
+  }, start);
+}
+function optionLabel(id, pick) {
+  return account.catalog[id]?.options?.find((opt) => opt.id === pick)?.label ?? names[pick];
+}
+function installCatalog(catalog) {
+  for (const [id, spec] of Object.entries(catalog)) {
+    if (id === "l_wind" && lang !== "ru") spec.motif = spec.motif.map(compass);
+    // The built-in provider ID is part of the published catalog baseline.
+    if (spec.provider === "Орбита") spec.provider = brandName;
+    spec.visual = spec.category;
+    spec.category = t(spec.category);
+    spec.title = t(spec.title);
+    const copy = describe(id);
+    if (copy) {
+      for (const key of ["title", "prompt", "rules", "action"]) spec[key] = copy[key];
+      spec.options.forEach((opt, i) => {
+        opt.label = copy.labels[i];
+      });
+    }
+    if (spec.options) {
+      names[id] = spec.title;
+      games[id] = [
+        spec.title,
+        spec.options.length === 1 ? t("Условие") : t("Выберите исход"),
+        spec.action,
+        spec.prompt,
+        spec.rules,
+      ];
+    }
+  }
+  for (const key of ["category", "provider"]) {
+    const select = $(`#${key}`);
+    if (select.length === 1)
+      for (const value of new Set(Object.values(catalog).map((spec) => spec[key])))
+        select.add(new Option(value, value));
+  }
+}
+const favorites = new Set();
+try {
+  for (const id of JSON.parse(localStorage.getItem("feltwing.pages.favorites") ?? "[]")) favorites.add(id);
+} catch {
+  favorites.clear();
+}
+const tiles = new Map();
+const normalize = (str) => str.toLocaleLowerCase(locale).normalize("NFD").replace(/\p{M}/gu, "").trim();
+const searchable = new Map();
+// Fetch artwork one row ahead. Unvisited tables need no artwork on a slow link.
+const useThumbs = window.matchMedia("(max-width:500px)");
+const artObserver =
+  "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const { isIntersecting, target } of entries) {
+            if (!isIntersecting) continue;
+            target.src = useThumbs.matches
+              ? target.dataset.art.replace("./cover-", "./thumbs/")
+              : target.dataset.art;
+            artObserver.unobserve(target);
+          }
+        },
+        { rootMargin: "96px 0px" },
+      )
+    : null;
+function showTiles() {
+  if (!account?.catalog) return;
+  featureDeck();
+  const root = $("#tiles");
+  const rail = $("#rail");
+  if (!rail.firstChild) {
+    for (const option of $("#category").options) {
+      const item = button(
+        option.text,
+        () => {
+          $("#category").value = option.value;
+          showTiles();
+        },
+        null,
+        "rail-item",
+      );
+      item.prepend(
+        icon(
+          { Карты: "cards", Кости: "dice", Числа: "coins", Символы: "reels", Колёса: "wheel" }[
+            Object.values(account.catalog).find((g) => g.category === option.value)?.visual
+          ] ?? "grid",
+        ),
+      );
+      const count = Object.values(account.catalog).filter(
+        (spec) => !option.value || spec.category === option.value,
+      ).length;
+      item.append(el("span", "count", number(count)));
+      rail.append(item);
+    }
+  }
+  for (const [i, node] of [...rail.children].entries())
+    node.setAttribute("aria-pressed", $("#category").selectedIndex === i);
+  const selected = $("#favorites").getAttribute("aria-pressed") === "true";
+  const term = normalize($("#search").value);
+  const category = $("#category").value;
+  const provider = $("#provider").value;
+  const visible = [];
+  for (const [id, spec] of Object.entries(account.catalog)) {
+    if (selected && !favorites.has(id)) continue;
+    if (category && category !== spec.category) continue;
+    if (provider && provider !== spec.provider) continue;
+    if (!searchable.has(id))
+      searchable.set(id, normalize([spec.title, spec.category, spec.provider].join(" ")));
+    if (!searchable.get(id).includes(term)) continue;
+    if (tiles.has(id)) {
+      visible.push(tiles.get(id));
+      continue;
+    }
+    const tile = el("article", "tile"),
+      link = el("a");
+    const mark = el("img", "cover");
+    mark.alt = "";
+    mark.width = 320;
+    mark.height = 210;
+    mark.decoding = "async";
+    mark.dataset.art = `./cover-${id}.webp`;
+    if (artObserver) artObserver.observe(mark);
+    else mark.src = mark.dataset.art;
+    link.href = `#${id}`;
+    link.append(mark, el("strong", "", spec.title), el("small", "", `${spec.category} · ${spec.provider}`));
+    const fav = button(
+      "",
+      () => {
+        if (favorites.has(id)) favorites.delete(id);
+        else favorites.add(id);
+        try {
+          localStorage.setItem("feltwing.pages.favorites", JSON.stringify([...favorites]));
+        } catch {
+          /* Private browsing may limit persistence. */
+        }
+        fav.setAttribute("aria-pressed", favorites.has(id));
+        if ($("#favorites").getAttribute("aria-pressed") === "true") {
+          showTiles();
+          $("#favorites").focus({ preventScroll: true });
+        }
+      },
+      `fav-${id}`,
+      "star",
+    );
+    fav.setAttribute("aria-label", t("В избранное — {0}", spec.title));
+    fav.setAttribute("aria-pressed", favorites.has(id));
+    fav.append(icon("star"));
+    const guide = button("i", () => rules(id, true), `preview-${id}`, "tile-info");
+    guide.setAttribute("aria-haspopup", "dialog");
+    guide.setAttribute("aria-label", `${t("Правила")} · ${spec.title}`);
+    guide.title = t("Правила");
+    tile.append(link, fav, guide);
+    tiles.set(id, tile);
+    visible.push(tile);
+  }
+  if (root.childElementCount !== visible.length || visible.some((tile, i) => root.children[i] !== tile))
+    root.replaceChildren(...visible);
+  text(
+    "total",
+    lang === "en"
+      ? `${root.childElementCount} of ${Object.keys(account.catalog).length}`
+      : t("{0} из {1}", root.childElementCount, Object.keys(account.catalog).length),
+  );
+  if (!root.childElementCount) {
+    const empty = el("div", "empty");
+    empty.append(
+      el("p", "", selected ? t("В избранном нет подходящих игр") : t("По вашему запросу игр нет")),
+      button(
+        reset,
+        () => {
+          for (const item of document.querySelectorAll(".filters input,.filters select")) item.value = "";
+          $("#favorites").setAttribute("aria-pressed", "false");
+          showTiles();
+          $("#search").focus();
+        },
+        "reset",
+      ),
+    );
+    root.append(empty);
+  }
+}
+for (const node of document.querySelectorAll(".filters input,.filters select")) node.oninput = showTiles;
+document.addEventListener("keydown", (event) => {
+  if (session?.closed) return;
+  if (modal.open || $("#lobby").hidden || event.isComposing || event.ctrlKey || event.metaKey || event.altKey)
+    return;
+  const search = $("#search");
+  if (event.target === search) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (search.value) {
+        search.value = "";
+        showTiles();
+      } else search.blur();
+    }
+    if (event.key === "Enter" && $("#tiles").childElementCount === 1) $("#tiles .tile a")?.click();
+  } else if (event.key === "/" && !event.target.matches("input, textarea, select, [contenteditable]")) {
+    event.preventDefault();
+    search.focus();
+    search.select();
+  }
+});
+$("#favorites").textContent = $("#favorites").textContent.replace("☆", "").trim();
+$("#favorites").prepend(icon("star"));
+$("#favorites").onclick = () => {
+  const b = $("#favorites");
+  b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+  showTiles();
+};
+navigate();
+start();
+setInterval(() => {
+  if (!document.hidden && account?.paused && !$("#pause-banner").hidden && account.paused <= now()) status();
+}, 1000);

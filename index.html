@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Feltwing">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+<meta name="theme-color" content="#10191e">
+<title>Feltwing Demo</title>
+<link rel="icon" href="./mark.svg">
+<link rel="modulepreload" href="./labels.js">
+<link rel="modulepreload" href="./art.js">
+<link rel="modulepreload" href="./mobile.js">
+<link rel="modulepreload" href="./outcomes.js">
+<link rel="modulepreload" href="./viewport.js">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./table-art.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap shell">
+ <a class="brand" href="#lobby"><img alt="" width="45" height="36" src="./mark.svg">Feltwing</a>
+ <nav aria-label="Игры"><a href="#lobby" data-icon="grid">Все игры</a><a href="#cards" data-icon="cards">Карты</a><a href="#dice" data-icon="dice">Кости</a><a href="#wheel" data-icon="wheel">Колесо</a><a href="#reels" data-icon="reels">Знаки</a></nav>
+ <div class="tools">
+  <span class="demo">Демо 21+</span>
+  <div class="language-picker"><span aria-hidden="true" id="lang-code"></span><select id="language" aria-label="Язык"></select></div>
+  <button type="button" id="wallet" class="wallet" title="Виртуальные кредиты" aria-haspopup="dialog" disabled><span data-icon="coins"></span><strong id="balance">—</strong><span id="unit">кредитов</span></button>
+  <button type="button" id="profile" class="circle" aria-label="Профиль и вход" data-icon="person" disabled></button>
+ </div>
+</div></header>
+<main class="wrap">
+<div id="alert" role="alert" hidden><span></span><button type="button" id="retry">Повторить</button></div>
+<noscript>Для игры нужно включить JavaScript.</noscript>
+<section id="lobby" hidden>
+ <div id="pause-banner" hidden role="status"></div>
+ <div class="feature" data-theme="cards">
+  <div class="feature-copy">
+   <span>Демо 21+</span>
+   <h2 aria-live="polite">Угадай масть</h2>
+   <p>Только виртуальные кредиты. Без денежных ставок, платежей и призов.</p>
+   <div class="feature-actions"><a href="#cards" class="primary">Открыть стол</a><button id="feature-guide" type="button" aria-label="Правила" aria-haspopup="dialog" data-icon="help" disabled><span>Правила</span></button></div>
+  </div>
+  <picture>
+   <source media="(max-width: 600px)" srcset="./queen-small.webp">
+   <img class="showcase" aria-hidden="true" alt="" loading="lazy" fetchpriority="high" width="1080" height="540" src="./queen.webp">
+  </picture>
+  <fieldset id="feature-select" aria-label="Игры"></fieldset>
+ </div>
+ <div class="heading"><h1>Все игры</h1><span id="total" role="status"></span><button type="button" class="quiet" id="install" data-icon="mobile" aria-haspopup="dialog" hidden></button></div>
+ <div class="library">
+ <aside id="rail" aria-label="Категория"></aside>
+ <div class="collection">
+ <div class="filters">
+  <label class="find-game" data-icon="search"><input id="search" type="search" maxlength="100" placeholder="Найти игру" aria-label="Поиск игр" enterkeyhint="search" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label>
+  <select aria-label="Категория" id="category"><option value="">Все категории</option></select>
+  <select aria-label="Поставщик" id="provider"><option value="">Все поставщики</option></select>
+  <button type="button" id="favorites" aria-pressed="false">☆ Избранное</button>
+ </div>
+ <div id="tiles"></div>
+ </div></div>
+</section>
+<div id="player" hidden>
+ <div class="heading"><h1 id="title">Угадай масть</h1><button type="button" id="rules" class="quiet" data-icon="help" disabled>Правила</button>
+  <button type="button" id="limits" class="quiet" data-icon="pause" disabled>Лимиты<span class="long"> и пауза</span></button>
+ </div>
+ <div class="board">
+  <section class="felt" aria-label="Игровой стол">
+   <div class="etch" aria-hidden="true"></div>
+   <div id="art" aria-hidden="true"></div>
+   <div id="status" role="status" aria-live="polite">Открываем стол…</div>
+  </section>
+  <section class="bet" aria-label="Параметры раунда">
+   <div><h2 id="pick">Выберите масть</h2><fieldset class="choices" id="choices" aria-labelledby="pick"></fieldset></div>
+   <div><div class="row"><h2 id="cost">Ставка</h2><strong id="amount"></strong></div>
+    <fieldset class="choices" id="stakes" aria-labelledby="cost"></fieldset>
+   </div>
+   <div class="odds"><div class="row"><span>Вероятность</span><b id="chance">—</b></div><div class="row"><span id="return-label">При совпадении</span><b id="reward">—</b></div><div class="row"><span>Чистый итог</span><b id="net">—</b></div></div>
+   <button type="button" class="primary" id="play" disabled>Открыть карту</button>
+  </section>
+ </div>
+ <p class="notice"><span>21+</span><strong>Демо</strong> Только виртуальные кредиты. Без денежных ставок, платежей и призов.</p>
+ <section class="recent"><div class="row"><h2>Последние раунды</h2><button type="button" id="history" class="quiet" data-icon="history" disabled>Вся история</button></div>
+  <div id="recent"></div>
+ </section>
+</div>
+<section id="auditor" hidden><div class="heading"><h1>Журнал аудитора</h1><button type="button" id="refresh" class="quiet" data-icon="history">Сверить</button></div><div id="report"></div></section>
+<footer>Локальная симуляция без денежных призов. Документы не собираются. Проверки возраста и местоположения нет. Покупка, передача, обмен и вывод кредитов недоступны.</footer>
+</main>
+<dialog aria-labelledby="dialog-title">
+ <div class="row"><h2 id="dialog-title">Feltwing</h2><button type="button" class="circle" data-icon="close" id="close" aria-label="Закрыть"></button></div>
+ <div id="content"></div><p id="problem" role="alert"></p>
+</dialog>
+</body></html>

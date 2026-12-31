@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" fill="#f8cf80">
+  <title>Feltwing</title>
+  <g id="wing">
+    <path d="M0 9C12 15 22 12 29 17L23 24C11 21 5 19 0 9Z"/>
+    <path d="M6 23C12 26 17 26 21 27L18 34C12 32 8 29 6 23Z"/>
+    <path d="M12 35L18 37Q19 44 25 48Q14 46 12 35Z"/>
+  </g>
+  <use href="#wing" transform="translate(80 0) scale(-1 1)"/>
+  <path fill-rule="evenodd" d="M40 3C35 15 22 24 22 34C22 46 33 48 38 41Q37 51 30 57Q40 60 50 57Q43 51 42 41C47 48 58 46 58 34C58 24 45 15 40 3ZM40 20L34 31L40 40L46 31Z"/>
+</svg>

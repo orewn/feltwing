@@ -1,0 +1,22 @@
+{
+  "name": "Feltwing Demo",
+  "short_name": "Feltwing",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./#lobby",
+  "display": "standalone",
+  "theme_color": "#10191e",
+  "background_color": "#10191e",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
