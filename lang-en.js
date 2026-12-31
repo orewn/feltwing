@@ -1,4 +1,15 @@
 export const messages = {
+  "Отчёт за день": "Daily statement",
+  "Дата (UTC)": "Date (UTC)",
+  "Все итоги": "All results",
+  "В плюсе": "Net gain",
+  "В минусе": "Net loss",
+  "Раунды": "Rounds",
+  "Поставлено": "Staked",
+  "Показать": "Show",
+  "Нет раундов по этим условиям.": "No rounds match these filters.",
+  "День {0} UTC. Время раундов местное. Суммы в виртуальных кредитах.": "{0} UTC. Round times are local. All amounts are in virtual credits.",
+  "На диске сервера мало места. Освободите место и повторите запрос.": "The server is low on disk space. Free up space and try again.",
   "Сессия завершена": "Session ended",
   "Срок сессии истёк или в другой вкладке сменился профиль. Откройте каталог, чтобы продолжить.":
     "Your session expired or the profile changed in another tab. Open the game list to continue.",

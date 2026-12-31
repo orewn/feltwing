@@ -94,6 +94,7 @@ const messages = {
   forbidden: t("Доступ закрыт или сессия изменилась. Обновите страницу."),
   conflict: t("Ход уже записан с другими параметрами."),
   slow: t("Много запросов. Подождите минуту."),
+  storage: t("На диске сервера мало места. Освободите место и повторите запрос."),
   unavailable: t("Сервис временно недоступен."),
   offline: t("Нет ответа от сервера."),
 };
@@ -143,16 +144,17 @@ function endSession() {
   resume.focus();
 }
 async function syncTab() {
-  if (!account || session.closed) return;
-  if (busy) return session.schedule();
+  if (!account || session?.closed) return;
+  if (busy) return session?.schedule();
   const previous = account;
   try {
-    const state = await post("sync");
-    if (busy || previous !== account || session.closed) return;
-    if (state.csrf !== account.csrf || state.started !== account.started) return session.close();
-    session.observe(state);
+    const state = await post(session ? "sync" : "state");
+    if (busy || previous !== account || session?.closed) return;
+    if (state.csrf !== account.csrf || state.started !== account.started) return session?.close();
+    session?.observe(state);
     if (state.role === "auditor") return;
     if (
+      midnight(state.now) === midnight(account.now) &&
       state.spent === account.spent &&
       state.balance === account.balance &&
       state.paused === account.paused &&
@@ -168,7 +170,7 @@ async function syncTab() {
       document.getElementById(focus)?.focus({ preventScroll: true });
     }
   } catch (error) {
-    if (["unauthorized", "forbidden"].includes(error.message)) session.close();
+    if (["unauthorized", "forbidden"].includes(error.message)) session?.close();
   }
 }
 function pluralRussian(n) {
@@ -225,7 +227,7 @@ function button(label, handler, id, cls = "secondary") {
 function show(title, ...nodes) {
   if (session?.closed) return;
   text("dialog-title", title);
-  modal.classList.toggle("wide", title === t("История раундов"));
+  modal.classList.toggle("wide", title === t("История раундов") || title === t("Отчёт за день"));
   text("problem", "");
   content.replaceChildren(...nodes.map((n) => (typeof n === "string" ? el("p", "", n) : n)));
   if (!modal.open) modal.showModal();
@@ -357,12 +359,16 @@ window.addEventListener(
   },
   { passive: true },
 );
-function navigate() {
+function navigate(event) {
   if (session?.closed) return;
   const id = location.hash.slice(1);
   const invalid = account?.catalog && !Object.hasOwn(account.catalog, id);
   const lobby = (id === "lobby" || invalid) && account?.role !== "auditor";
   if (lobby && id !== "lobby") window.history.replaceState(null, "", "#lobby");
+  if (!lobby && !$("#lobby").hidden) {
+    lobbyScroll = window.scrollY;
+    lobbyTrigger = $("#lobby").contains(document.activeElement) ? document.activeElement : null;
+  }
   $("#lobby").hidden = !lobby;
   $("#player").hidden = lobby || account?.role === "auditor";
   if (lobby && account?.catalog) showTiles();
@@ -376,6 +382,12 @@ function navigate() {
   if (account?.catalog) {
     choice = last?.game === game ? last.choice : account.catalog[game].choices[0];
     render();
+    if (event && !modal.open) {
+      const heading = lobby ? $("#lobby h1") : $("#title");
+      heading.tabIndex = -1;
+      const target = lobby && lobbyTrigger?.offsetWidth ? lobbyTrigger : heading;
+      target.focus({ preventScroll: true });
+    }
   }
 }
 window.addEventListener("hashchange", navigate);
@@ -396,7 +408,8 @@ function render() {
   $("#wallet").setAttribute("aria-label", `${t("Баланс")} · ${credits(balance)}`);
   text("balance", number(balance));
   text("unit", credits(balance).split(" ").at(-1));
-  if (!$("#lobby").hidden) return;
+  if ($("#daily-usage")) text("daily-usage",usage());
+  if (!$("#lobby").hidden) return status();
   const pattern = $(".felt .etch");
   if (!pattern.firstChild) etch(pattern);
   text("title", games[game][0]);
@@ -685,10 +698,11 @@ function details(id, pairs) {
 }
 function receipt(round, trigger) {
   const previous = modal.open ? [...content.childNodes] : null;
+  const previousTitle = $("#dialog-title").textContent;
   const position = modal.scrollTop;
   const back = () => {
     if (!previous) return history();
-    show(t("История раундов"), ...previous);
+    show(previousTitle, ...previous);
     modal.scrollTop = position;
     trigger.focus({ preventScroll: true });
   };
@@ -743,10 +757,122 @@ function showWallet() {
     ...(account.paused > now() ? [t("Пауза до {0}", date(account.paused))] : []),
     ...(lastPlayed.length ? [recent] : []),
     button(t("Лимиты и пауза"), limits, "summary-limits"),
+    button(t("Отчёт за день"), () => dayReport(), "summary-day"),
     button(t("Вся история"), () => history(), "summary-history", "primary"),
   );
 }
 $("#wallet").onclick = wallet;
+const DAY = 86400000;
+const midnight = (ms) => ms - (ms % DAY);
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+function dayReport(day = midnight(now()), gameId = "", resultId = "") {
+  const origin = content.firstChild;
+  run(async () => {
+    const { rounds, now: stamp } = await post("day", { day });
+    if (!modal.open || content.firstChild !== origin) return;
+    rounds.forEach(localizeRound);
+    const form = el("form", "report-filters");
+    const calendar = el("input");
+    calendar.type = "date";
+    calendar.required = true;
+    calendar.placeholder = "YYYY-MM-DD";
+    calendar.pattern = "[0-9]{4}-[0-9]{2}-[0-9]{2}";
+    calendar.min = "1970-01-01";
+    calendar.max = isoDay(stamp);
+    calendar.value = isoDay(day);
+    calendar.id = "report-day";
+    const byGame = el("select");
+    byGame.id = "report-game";
+    byGame.add(new Option(t("Все игры"), ""));
+    for (const [id, spec] of Object.entries(account.catalog)) byGame.add(new Option(spec.title, id));
+    const outcome = el("select");
+    outcome.id = "report-result";
+    for (const [value, label] of [
+      ["", t("Все итоги")],
+      ["plus", t("В плюсе")],
+      ["even", t("Возврат")],
+      ["minus", t("В минусе")],
+    ])
+      outcome.add(new Option(label, value));
+    byGame.value = gameId;
+    outcome.value = resultId;
+    const apply = el("button", "primary", t("Показать"));
+    apply.type = "submit";
+    apply.id = "report-apply";
+    for (const [field, label] of [
+      [calendar, t("Дата (UTC)")],
+      [byGame, t("Игра")],
+      [outcome, t("Итог")],
+    ]) {
+      const wrap = el("label", "", label);
+      wrap.append(field);
+      form.append(wrap);
+    }
+    form.append(apply);
+    const totals = el("dl", "report-totals");
+    totals.setAttribute("role", "status");
+    const rows = el("div");
+    rows.id = "report-rows";
+    const caption = el("p", "report-stamp");
+    const display = (count = 20) => {
+      const filtered = rounds.filter((r) => {
+        const result = r.payout === r.stake ? "even" : r.payout > r.stake ? "plus" : "minus";
+        return (!byGame.value || byGame.value === r.game) && (!outcome.value || outcome.value === result);
+      });
+      const stake = filtered.reduce((sum, r) => sum + r.stake, 0);
+      const paid = filtered.reduce((sum, r) => sum + r.payout, 0);
+      const net = paid - stake;
+      totals.replaceChildren();
+      for (const [label, key, value] of [
+        [t("Раунды"), "count", number(filtered.length)],
+        [t("Поставлено"), "staked", number(stake)],
+        [t("Начислено"), "paid", number(paid)],
+        [t("Чистый итог"), "net", net === 0 ? "0" : (net > 0 ? "+" : "−") + number(Math.abs(net))],
+      ]) {
+        const cell = el("div");
+        const amount = el("dd", "", value);
+        amount.id = `report-${key}`;
+        cell.append(el("dt", "", label), amount);
+        totals.append(cell);
+      }
+      caption.textContent = t(
+        "День {0} UTC. Время раундов местное. Суммы в виртуальных кредитах.",
+        isoDay(day),
+      );
+      rows.replaceChildren(
+        filtered.length
+          ? table(filtered.slice(0, count))
+          : el("p", "empty", t("Нет раундов по этим условиям.")),
+      );
+      if (count < filtered.length)
+        rows.append(button(t("Показать ещё"), () => display(count + 20), "report-more"));
+      if (count > 20) rows.querySelectorAll(".round-link")[count - 20]?.focus();
+    };
+    byGame.onchange = outcome.onchange = () => display();
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      // Some WebKit builds expose date inputs as plain text.
+      const value = Date.parse(`${calendar.value}T00:00:00Z`);
+      if (!Number.isSafeInteger(value) || isoDay(value) !== calendar.value || value < 0 || value > now()) {
+        text("problem", messages.invalid);
+        calendar.focus();
+        return;
+      }
+      dayReport(value, byGame.value, outcome.value);
+    };
+    display();
+    show(
+      t("Отчёт за день"),
+      form,
+      caption,
+      totals,
+      rows,
+      button(t("Вся история"), () => history(), "all-rounds"),
+    );
+  });
+}
+
 function history(before = 0, previous = []) {
   const oldHeight = modal.scrollHeight;
   run(
@@ -758,6 +884,7 @@ function history(before = 0, previous = []) {
       show(
         t("История раундов"),
         t("Итог учитывает стоимость хода. Все суммы в виртуальных кредитах."),
+        button(t("Отчёт за день"), () => dayReport(), "day-report"),
         table(all),
         ...more,
       );
@@ -810,7 +937,13 @@ function form(fields, label, handler) {
   };
   return f;
 }
+function usage() {
+  return t("Сегодня поставлено {0} из {1}. Оборот обнуляется в 00:00 UTC. Лимит можно только снизить, он сохранится и на следующие дни.", credits(account.spent),number(account.cap));
+}
 function limits() {
+  const daily = el("p","",usage());
+  daily.id = "daily-usage";
+  daily.setAttribute("role","status");
   const pause = el("div", "row pause-options");
   for (const [minutes, label] of [
     [15, t("15 минут")],
@@ -828,11 +961,7 @@ function limits() {
   }
   show(
     t("Лимиты и пауза"),
-    t(
-      "Сегодня поставлено {0} из {1}. Оборот обнуляется в 00:00 UTC. Лимит можно только снизить, он сохранится и на следующие дни.",
-      credits(account.spent),
-      number(account.cap),
-    ),
+    daily,
     form([field("cap", t("Лимит кредитов в день"), "number")], t("Сохранить лимит"), async (data) => {
       update(await post("limit", { cap: Number(data.cap) }));
       modal.close();
@@ -893,12 +1022,40 @@ function installCatalog(catalog) {
   }
 }
 const favorites = new Set();
-try {
-  for (const id of JSON.parse(localStorage.getItem("feltwing.pages.favorites") ?? "[]")) favorites.add(id);
-} catch {
-  favorites.clear();
-}
+let lobbyTrigger;
+const favoriteList = "feltwing.pages.favorites";
+const favoritePrefix = `${favoriteList}.`;
 const tiles = new Map();
+function readFavorites() {
+  // Older releases stored one list. Write one override per game so two tabs
+  // editing different favorites can never replace each other's selection.
+  let legacy;
+  try {
+    legacy = JSON.parse(localStorage.getItem(favoriteList));
+  } catch {
+    // A damaged legacy list must not prevent reading individual favorites.
+  }
+  try {
+    for (const id of Object.keys(account.catalog)) {
+      const state = localStorage.getItem(favoritePrefix + id);
+      const selected = state === "1" || (state === null && Array.isArray(legacy) && legacy.includes(id));
+      if (selected) favorites.add(id);
+      else favorites.delete(id);
+      tiles.get(id)?.querySelector(".star").setAttribute("aria-pressed", selected);
+    }
+  } catch {
+    // When storage is unavailable the current tab can still use the in-memory set.
+  }
+}
+window.addEventListener("storage", ({ key }) => {
+  if (!account?.catalog || (key !== null && key !== favoriteList && !key.startsWith(favoritePrefix))) return;
+  readFavorites();
+  if ($("#lobby").hidden || $("#favorites").getAttribute("aria-pressed") !== "true") return;
+  const focused = document.activeElement;
+  showTiles();
+  if ($("#tiles").contains(focused)) focused.focus({ preventScroll: true });
+  else if (!focused.isConnected) $("#favorites").focus({ preventScroll: true });
+});
 const normalize = (str) => str.toLocaleLowerCase(locale).normalize("NFD").replace(/\p{M}/gu, "").trim();
 const searchable = new Map();
 // Fetch artwork one row ahead. Unvisited tables need no artwork on a slow link.
@@ -924,6 +1081,7 @@ function showTiles() {
   const root = $("#tiles");
   const rail = $("#rail");
   if (!rail.firstChild) {
+    readFavorites();
     for (const option of $("#category").options) {
       const item = button(
         option.text,
@@ -984,7 +1142,7 @@ function showTiles() {
         if (favorites.has(id)) favorites.delete(id);
         else favorites.add(id);
         try {
-          localStorage.setItem("feltwing.pages.favorites", JSON.stringify([...favorites]));
+          localStorage.setItem(favoritePrefix + id, favorites.has(id) ? "1" : "0");
         } catch {
           /* Private browsing may limit persistence. */
         }
@@ -1064,6 +1222,15 @@ $("#favorites").onclick = () => {
 };
 navigate();
 start();
-setInterval(() => {
-  if (!document.hidden && account?.paused && !$("#pause-banner").hidden && account.paused <= now()) status();
-}, 1000);
+let retryDayAfter = 0;
+function checkTime() {
+  if (document.hidden || !account || account.role === "auditor" || session?.closed) return;
+  if (account.paused && !$("#pause-banner").hidden && account.paused <= now()) status();
+  // Refresh at a UTC boundary without extending a web session. Back off while offline.
+  if (!busy && midnight(account.now) !== midnight(now()) && Date.now() >= retryDayAfter) {
+    retryDayAfter = Date.now() + 30000;
+    syncTab();
+  }
+}
+setInterval(checkTime,1000);
+if (!session) document.addEventListener("visibilitychange",checkTime);

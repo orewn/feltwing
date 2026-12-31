@@ -1,4 +1,15 @@
 export const messages = {
+  "Отчёт за день": "Bilan du jour",
+  "Дата (UTC)": "Date (UTC)",
+  "Все итоги": "Tous les résultats",
+  "В плюсе": "Gain net",
+  "В минусе": "Perte nette",
+  "Раунды": "Manches",
+  "Поставлено": "Mises",
+  "Показать": "Afficher",
+  "Нет раундов по этим условиям.": "Aucune manche pour ces filtres.",
+  "День {0} UTC. Время раундов местное. Суммы в виртуальных кредитах.": "{0} UTC. Heures des manches en heure locale. Montants en crédits virtuels.",
+  "На диске сервера мало места. Освободите место и повторите запрос.": "Espace disque insuffisant sur le serveur. Libérez de l’espace puis réessayez.",
   "Сессия завершена": "Session terminée",
   "Срок сессии истёк или в другой вкладке сменился профиль. Откройте каталог, чтобы продолжить.":
     "Votre session a expiré ou le profil a changé dans un autre onglet. Ouvrez le catalogue pour continuer.",

@@ -8,6 +8,7 @@ const fields = {
   pause: ["minutes"],
   limit: ["cap"],
   history: ["before"],
+  day: ["day"],
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -39,7 +40,7 @@ function validate(method, body) {
     (method === "limit" && (!Number.isInteger(cap) || cap < 5 || cap > 5000 || cap % 5))
   )
     throw new Rejection("invalid");
-  return { request, game, choice, stake, before, minutes, cap };
+  return { request, game, choice, stake, before, minutes, cap, day: body.day };
 }
 
 function read(operation) {
@@ -87,6 +88,15 @@ async function apply(tx, method, data) {
     profile.add(guest, "guest");
   }
   if (method === "history") return { rounds: await history(rounds, data.before) };
+  if (method === "day") {
+    const start = data.day;
+    if (!Number.isSafeInteger(start) || start < 0 || start % 86400000 || start > now)
+      throw new Rejection("invalid");
+    const range = IDBKeyRange.bound(start, start + 86400000, false, true);
+    const rows = await read(rounds.index("created").getAll(range,1001));
+    if (rows.length > 1000) throw new Rejection("unavailable");
+    return {rounds:rows.reverse().map(({request,...row}) => row), now};
+  }
   if (method === "accept") guest.accepted = 1;
   if (method === "pause") guest.paused = Math.max(guest.paused, now + data.minutes * 60000);
   if (method === "limit") {
@@ -131,7 +141,7 @@ export async function offlinePost(method, body = {}) {
   try {
     const data = validate(method, body);
     db = await open();
-    const mode = method === "history" || method === "state" ? "readonly" : "readwrite";
+    const mode = ["history","state","day"].includes(method) ? "readonly" : "readwrite";
     const tx = db.transaction(["profile", "rounds"], mode);
     const committed = new Promise((resolve) => {
       tx.oncomplete = () => resolve(true);

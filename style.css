@@ -2186,3 +2186,70 @@ dialog:has(.chances) {
     gap: 1px;
   }
 }
+
+#content .report-filters {
+  display: grid;
+  grid-template-columns: minmax(156px, 1fr) 1.25fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+}
+#content .report-filters label,
+#content .report-filters :is(select, input) {
+  min-width: 0;
+  width: 100%;
+}
+#content .report-filters label {
+  font-size: 13px;
+}
+#content .report-filters :is(select, input, button) {
+  height: 46px;
+  font-size: 16px;
+}
+#content .report-filters :is(select, input) {
+  padding: 6px 9px;
+  background-color: var(--page);
+  color: var(--ink);
+  border: 1px solid #536970;
+  border-radius: 8px;
+}
+.report-stamp {
+  font-size: 13px;
+}
+.report-totals {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 0;
+  border-block: 1px solid #465960;
+}
+.report-totals dt {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.report-totals dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: 21px;
+}
+#report-net {
+  color: var(--gold);
+}
+#report-more {
+  margin-top: 14px;
+}
+#report-rows {
+  min-width: 0;
+}
+@media (max-width: 740px) {
+  #content .report-filters, .report-totals {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media (max-width: 490px) {
+  #content .report-filters {
+    grid-template-columns: minmax(0,1fr);
+    gap: 8px;
+  }
+}
