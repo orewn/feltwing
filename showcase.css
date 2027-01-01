@@ -161,7 +161,26 @@
   gap: 16px;
   overflow-wrap: anywhere;
 }
+.studio-destination {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  padding-block: 4px 14px;
+  border-bottom: 1px solid #37515d;
+}
+.studio-destination .icon {
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+}
+.studio-destination span, #studio-exit .studio-status {
+  font-size: 14px;
+  color: #bfced5;
+}
+#studio-exit .studio-status:empty { margin: -8px 0; }
 #studio-confirm,
+#studio-request,
 #preview-demo {
   display: flex;
   max-width: 100%;

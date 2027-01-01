@@ -1,6 +1,17 @@
-import { el, icon } from "./art.js?v=2a03c4553a3a85d4";
+import { el, icon } from "./art.js?v=3b42e402c5a35a3b";
 
-import { studioPage } from "./studio-pages.js?v=2a03c4553a3a85d4";
+import { studioPage } from "./studio-pages.js?v=3b42e402c5a35a3b";
+
+const sessionLabels = {
+  ru: ["Проверяем доступ…", "Открыть демо", "Ссылка действует один раз.", "Демо сейчас недоступно. Закройте окно и попробуйте позже.", "Срок ссылки истёк.", "Ссылка использована."],
+  en: ["Checking access…", "Open demo", "This link works once.", "Demo unavailable. Close this window and try later.", "This link has expired.", "Link used."],
+  es: ["Comprobando el acceso…", "Abrir demo", "El enlace es de un solo uso.", "Demo no disponible. Cierra la ventana e inténtalo más tarde.", "El enlace ha caducado.", "Enlace usado."],
+  de: ["Zugriff wird geprüft…", "Demo öffnen", "Der Link gilt einmal.", "Demo nicht verfügbar. Schließe das Fenster und versuche es später.", "Der Link ist abgelaufen.", "Link verwendet."],
+  fr: ["Vérification de l’accès…", "Ouvrir la démo", "Ce lien est à usage unique.", "Démo indisponible. Fermez cette fenêtre et réessayez plus tard.", "Ce lien a expiré.", "Lien utilisé."],
+  zh: ["正在检查访问权限…", "打开试玩", "此链接仅可使用一次。", "暂时无法试玩。请关闭窗口，稍后重试。", "链接已过期。", "链接已使用。"],
+  pt: ["Verificando acesso…", "Abrir demo", "Este link só funciona uma vez.", "Demo indisponível. Feche esta janela e tente mais tarde.", "O link expirou.", "Link usado."],
+  it: ["Verifica dell’accesso…", "Apri demo", "Questo link funziona una sola volta.", "Demo non disponibile. Chiudi la finestra e riprova più tardi.", "Il link è scaduto.", "Link utilizzato."],
+};
 
 const studioLabels = {
   ru: [
@@ -407,7 +418,7 @@ const picks = [
   "12 Zodiacs", "Book of Shadows",
 ];
 
-export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryText }) {
+export function mountShowcase({ lang, locale, show, mayVisit, requestStudio, showTiles, retryText }) {
   const [sortText, studioText, savedText, findMore] = discoveryLabels[lang];
   const collator = new Intl.Collator(locale, { numeric: true });
   const saved = new Set();
@@ -626,25 +637,78 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryTe
       window.scrollTo(0, 0);
     } else location.hash = "showcase";
   }
+  const [checking, openDemo, once, denied, expired, used] = sessionLabels[lang];
+  let origins = {};
   function visit(item) {
+    const origin = origins[item.id];
     const box = element("div", "studio-exit");
-    if (!mayVisit() || !navigator.onLine) {
+    const allowed = () => mayVisit() && navigator.onLine && origins[item.id] === origin && item.page;
+    if (!allowed()) {
       show(item.title, blocked);
       return;
     }
-    const link = element("a", "studio-confirm", `${confirm} ↗`);
+    const destination = el("div", "studio-destination");
+    destination.append(icon("globe"), el("strong", "", item.page.hostname), el("span", "", item.provider));
+    const link = element("a", "studio-confirm", `${origin ? openDemo : confirm} ↗`);
     link.className = "primary";
     link.target = "_blank";
     link.rel = "noopener noreferrer nofollow";
     link.referrerPolicy = "no-referrer";
-    link.href = item.page.href;
+    const status = el("p", "studio-status");
+    status.setAttribute("role", "status");
+    const finish = (message) => {
+      link.remove();
+      status.textContent = message;
+    };
+    let deadline, timer, consumed = false;
     function check(event) {
-      if (mayVisit() && navigator.onLine) return;
-      event.preventDefault();
-      show(item.title, blocked);
+      if (!allowed() || consumed || (origin && performance.now() >= deadline)) {
+        event.preventDefault();
+        show(item.title, blocked);
+      } else if (origin && event.button !== 2) {
+        consumed = true;
+        clearTimeout(timer);
+        setTimeout(() => finish(used), 0);
+      }
     }
     link.onclick = link.onauxclick = check;
-    box.append(el("strong", "", `${item.provider} · ${item.page.hostname}`), el("p", "", outside), link);
+    box.append(destination, el("p", "", outside));
+    if (origin) {
+      const button = action("studio-request", confirm, async () => {
+        if (button.disabled) return;
+        if (!allowed()) return show(item.title, blocked);
+        button.disabled = true;
+        status.textContent = checking;
+        const start = performance.now();
+        try {
+          const result = await requestStudio(item.id, origin);
+          if (!box.closest("dialog[open]")) return;
+          const ttl = result.expires - result.now;
+          if (!allowed() || !/^\/studio\/[0-9a-f]{64}$/.test(result.path) || !Number.isSafeInteger(ttl) || ttl > 60000)
+            throw new Error("unavailable");
+          deadline = start + ttl;
+          const left = deadline - performance.now();
+          if (left <= 0) {
+            button.remove();
+            finish(expired);
+            return;
+          }
+          link.href = result.path;
+          status.textContent = once;
+          button.replaceWith(link);
+          link.focus();
+          timer = setTimeout(() => finish(expired), left);
+        } catch {
+          button.remove();
+          finish(denied);
+        }
+      });
+      button.className = "primary";
+      box.append(status, button);
+    } else {
+      link.href = item.page.href;
+      box.append(link);
+    }
     show(item.title, box);
   }
   function details(item) {
@@ -652,7 +716,7 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryTe
     box.append(
       picture(item),
       el("strong", "", `${item.provider} · ${kinds[item.category]}`),
-      el("p", "", item.page ? availableText : notice),
+      el("p", "", origins[item.id] === null ? denied : origins[item.id] ? once : item.page ? availableText : notice),
     );
     if (item.page) {
       const button = action("preview-demo", `${demosText} ↗`, () => visit(item));
@@ -872,7 +936,11 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryTe
   function prepare(data) {
     rows = data.map((r) => ({
       ...r,
-      page: browser ? studioPage(r) : null,
+      listing: browser ? studioPage(r) : null,
+      get page() {
+        const origin = origins[r.id];
+        return origin === undefined ? this.listing : origin && new URL(origin);
+      },
       search: fold(`${r.title} ${r.provider}`),
     }));
     try {
@@ -914,18 +982,14 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryTe
     }
     fillSpotlight();
     size.textContent = format(rows.length);
-    const count = rows.filter((r) => r.page).length;
-    if (count) {
-      demos.hidden = false;
-      demos.append(el("span", "studio-number", format(count)));
-    }
+    updateCount();
     prepared = true;
     filters.hidden = false;
     matches();
     clear(pending?.kind, pending?.studio, pending?.term);
     pending = null;
   }
-  import("./showcase-data.js?v=2a03c4553a3a85d4")
+  import("./showcase-data.js?v=3b42e402c5a35a3b")
     .then(({ default: data }) => prepare(data))
     .catch(() => {
       summary.textContent = error;
@@ -943,5 +1007,23 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryTe
       pending = null;
     }
   }
-  return { title, display, arrange, hidden: () => panel.hidden };
+  function updateCount() {
+    const count = rows.filter((r) => r.page).length;
+    demos.hidden = !count;
+    demos.replaceChildren(demosText, el("span", "studio-number", format(count)));
+    if (!count) demos.setAttribute("aria-pressed", "false");
+  }
+  function setOrigins(next = {}) {
+    const changed = new Set([...Object.keys(origins), ...Object.keys(next)].filter(id => origins[id] !== next[id]));
+    origins = next;
+    if (!prepared || !changed.size) return;
+    updateCount();
+    const affected = new Map(rows.filter(r => changed.has(r.id)).map(r => [r.id, r]));
+    for (const button of lobby.querySelectorAll(".preview-card")) {
+      const item = affected.get(button.dataset.preview);
+      if (item) button.closest(".studio-tile").replaceWith(card(item));
+    }
+    if (demos.getAttribute("aria-pressed") === "true" || demos.hidden) filter();
+  }
+  return { title, display, arrange, setOrigins, hidden: () => panel.hidden };
 }

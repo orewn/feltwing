@@ -1,6 +1,7 @@
 // Primitives shared by the static renderer and the transient motion layers.
 export { svg, path, rect, circle, at, ink, ruby, ivory, cream, gold, brass, emblem, card, die };
 const icons = {
+  globe: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18Z",
   replay: "M4 11A8 8 0 1 1 6 18M4 4v7h7M11 9l5 3-5 3Z",
   pace: "M4 6l8 6-8 6M12 6l8 6-8 6",
   skip: "M4 5l10 7L4 19ZM18 5v14",

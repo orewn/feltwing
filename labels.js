@@ -164,7 +164,7 @@ labels.ru = Object.fromEntries(original.map((key) => [key, key]));
 async function load(code) {
   if (code === "ru") return;
   if (!Object.hasOwn(languages, code)) throw new Error("Unknown language");
-  const dictionary = await import(`./lang-${code}.js?v=2a03c4553a3a85d4`);
+  const dictionary = await import(`./lang-${code}.js?v=3b42e402c5a35a3b`);
   labels[code] = dictionary.messages;
   descriptions[code] = dictionary.games;
 }

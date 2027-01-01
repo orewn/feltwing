@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=2a03c4553a3a85d4";
-import { mountLanguageMenu } from "./language-menu.js?v=2a03c4553a3a85d4";
-import { mountShowcase } from "./showcase.js?v=2a03c4553a3a85d4";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=2a03c4553a3a85d4";
-import { animateRound } from "./round-motion.js?v=2a03c4553a3a85d4";
-import { instructions, outcomes } from "./outcomes.js?v=2a03c4553a3a85d4";
-import { watchViewport } from "./viewport.js?v=2a03c4553a3a85d4";
-import { watchSession } from "./session.js?v=2a03c4553a3a85d4";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=2a03c4553a3a85d4";
+import { languages, locale, lang, t, describe } from "./labels.js?v=3b42e402c5a35a3b";
+import { mountLanguageMenu } from "./language-menu.js?v=3b42e402c5a35a3b";
+import { mountShowcase } from "./showcase.js?v=3b42e402c5a35a3b";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=3b42e402c5a35a3b";
+import { animateRound } from "./round-motion.js?v=3b42e402c5a35a3b";
+import { instructions, outcomes } from "./outcomes.js?v=3b42e402c5a35a3b";
+import { watchViewport } from "./viewport.js?v=3b42e402c5a35a3b";
+import { watchSession } from "./session.js?v=3b42e402c5a35a3b";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=3b42e402c5a35a3b";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -726,7 +726,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=2a03c4553a3a85d4");
+  const { offlinePost } = await import("./offline.js?v=3b42e402c5a35a3b");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -742,6 +742,7 @@ function update(a) {
     a.stakes = account.stakes;
   }
   account = a;
+
   offset = a.now - Date.now();
   if (first && a.catalog) recover();
   if (a.round) {
