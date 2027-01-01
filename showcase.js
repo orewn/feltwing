@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=d4fde17d212482c9";
+import { el, icon } from "./art.js?v=f3fce92ebab30b24";
 
-import { studioPage } from "./studio-pages.js?v=d4fde17d212482c9";
+import { studioPage, coverSize } from "./studio-pages.js?v=f3fce92ebab30b24";
 
 // The catalogue distinguishes a studio page from an actual public demo URL.
 const playLabels = {
@@ -354,16 +354,26 @@ function svg(tag, attrs) {
   for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
   return node;
 }
-function picture(item) {
+function picture(item, eager = false) {
   const seed = Number.parseInt(item.id.slice(-8), 16);
   const frame = el("span", `preview-art ink-${seed % 9} cut-${(seed >>> 10) % 3}`);
   frame.setAttribute("aria-hidden", "true");
   if (item.cover && /^preview-[\da-f]{64}\.webp$/.test(item.cover)) {
     const img = el("img");
     img.alt = "";
-    img.src = `./${item.cover}`;
-    img.loading = "lazy";
+    frame.classList.add("studio-print");
+    [img.width, img.height] = coverSize(item.id);
+    img.loading = eager ? "eager" : "lazy";
+    img.decoding = "async";
+    if (eager) img.fetchPriority = "high";
+    img.addEventListener("error", () => {
+      // A missing thumbnail never takes away a game's label, action or keyboard focus.
+      const fallback = picture({ ...item, cover: null });
+      frame.replaceChildren(...fallback.childNodes);
+      frame.className = fallback.className;
+    }, { once: true });
     frame.append(img);
+    img.src = `./${item.cover}`;
   } else {
     const motif =
       themes.find(([pattern]) => pattern.test(item.title))?.[1] || motifs[(seed >>> 15) % motifs.length];
@@ -605,7 +615,8 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   const spotlight = element("section", "home-studios");
   spotlight.setAttribute("aria-labelledby", "home-title");
   const caption = element("h2", "home-title", studioHeadings[lang]);
-  const picker = select("home-provider", allStudios);
+  const picker = select("home-provider", featured);
+  picker.setAttribute("aria-label", allStudios);
   const full = action("home-all", "", () => go("", picker.value));
   const selection = element("div", "home-grid");
   selection.className = "studio-grid";
@@ -633,7 +644,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     practice.hidden = false;
   });
   launchBar.append(practice,openDirect);
-  spotlight.append(toolsRow, progress, selection, launchBar);
+  spotlight.append(toolsRow, el("span","home-policy", `21+ · ${lobby.querySelector(".feature-copy p").textContent}`), progress, selection, launchBar);
   const home = [
     lobby.querySelector(".heading"),
     lobby.querySelector(".library"),
@@ -650,7 +661,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   const size = el("span", "studio-number");
   opener.append(size);
   bar.append(opener);
-  home[0].before(spotlight, bar);
+  home[2].before(spotlight, bar);
   home[0].append(el("span", "local-studio", "Feltwing"));
   lobby.append(shelves, panel);
   let rows = [],
@@ -762,7 +773,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       el("p", "", destinationFor(item.id) === null ? denied : destinationFor(item.id) ? once : item.direct ? separate : item.page ? availableText : notice),
     );
     if (item.page) {
-      const button = action("preview-demo", `${item.direct ? playDemo : destinationFor(item.id) ? demosText : pagesText} ↗`, () => visit(item));
+      const button = action("preview-demo", `${item.direct ? playDemo : destinationFor(item.id) || item.cover ? demosText : pagesText} ↗`, () => visit(item));
       button.className = "primary";
       box.append(button);
     }
@@ -805,7 +816,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       if (rows.some((r) => r.id === id)) setSaved(id, event.newValue === "1");
     }
   });
-  function card(item) {
+  function card(item, eager = false) {
     const button = el("button", "preview-card");
     button.type = "button";
     button.setAttribute("aria-haspopup", "dialog");
@@ -830,8 +841,8 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       if(item.direct) badge.classList.add("direct-play");
       button.append(badge);
     } else studio.append(lock);
-    button.append(picture(item), el("strong", "preview-title", item.title), studio);
-    const tile = el("article", "studio-tile");
+    button.append(picture(item, eager === true), el("strong", "preview-title", item.title), studio);
+    const tile = el("article", item.cover ? "studio-tile illustrated" : "studio-tile");
     const star = el("button", "studio-star");
     star.type = "button";
     star.dataset.id = item.id;
@@ -932,26 +943,27 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     for (const [name, group] of byStudio) {
       if (!preferred.has(name)) preferred.set(name, group[0]);
     }
-    const featured = [...preferred.values()];
+    const illustrated = rows.filter(item => item.cover);
+    const shelf = illustrated.length ? illustrated : [...preferred.values()];
     for (const option of Array.from(provider.options).slice(1)) {
       picker.add(new Option(option.text, option.value));
     }
-    let list = featured;
+    let list = shelf;
     let start = 0;
-    const sizes = [560, 780, 1040].map((min) => matchMedia(`(min-width: ${min}px)`));
+    const sizes = [360, 780, 1040].map((min) => matchMedia(`(min-width: ${min}px)`));
     const columns = () => [2, 3, 4, 6][sizes.filter((s) => s.matches).length];
     function draw() {
-      const count = columns();
-      start = Math.min(start, Math.max(0, list.length - count));
+      const count = columns() * 2;
+      start = Math.floor(Math.min(start, list.length - 1) / count) * count;
       const visible = list.slice(start, start + count);
-      selection.replaceChildren(...visible.map(card));
+      selection.replaceChildren(...visible.map((item, index) => card(item, index < columns() && panel.hidden)));
       prior.setAttribute("aria-disabled", String(start === 0));
       after.setAttribute("aria-disabled", String(start + count >= list.length));
       prior.hidden = after.hidden = list.length <= count;
       progress.textContent = `${format(start + 1)}–${format(start + visible.length)} / ${format(list.length)}`;
     }
     function movePage(direction) {
-      const step = columns();
+      const step = columns() * 2;
       const next = direction > 0 ? (Math.floor(start / step) + 1) * step
         : Math.max(0, (Math.ceil(start / step) - 1) * step);
       if ((direction > 0 && start + step >= list.length) || start === next) return;
@@ -963,7 +975,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     for (const size of sizes) size.addEventListener("change", draw);
     picker.onchange = () => {
       start = 0;
-      list = byStudio.get(picker.value) || featured;
+      list = byStudio.get(picker.value) || shelf;
       const count = picker.value ? list.length : rows.length;
       full.replaceChildren(icon("search"), el("span", "home-label", allText), el("span", "", format(count)));
       full.setAttribute("aria-label", `${picker.value || allStudios} · ${allText} · ${format(count)}`);
@@ -1047,7 +1059,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     clear(pending?.kind, pending?.studio, pending?.term, location.hash === "#demos");
     pending = null;
   }
-  import("./showcase-data.js?v=d4fde17d212482c9")
+  import("./showcase-data.js?v=f3fce92ebab30b24")
     .then(({ default: data }) => guestReady.then(() => prepare(data)))
     .catch(() => {
       summary.textContent = error;

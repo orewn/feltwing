@@ -1170,6 +1170,13 @@ dialog::backdrop {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+#lobby .illustrated .studio-star .icon {
+  background: none;
+  box-shadow: none;
+  width: 29px;
+  height: 29px;
+}
+#lobby .illustrated .studio-star[aria-pressed="false"] .icon { color: #a9beba; }
 #home-studios #home-all .icon { width: 19px; height: 19px; flex: none; }
 #home-prev, #home-next {
   width: 44px;
@@ -1276,7 +1283,7 @@ dialog::backdrop {
   #home-all { font-size: 14px; }
 }
 @media (max-width: 559.98px) {
-  #home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #home-grid { gap: 10px; }
   #home-grid .preview-title { font-size: 15px; }
   #home-provider { max-width: 55%; width: 100%; flex: 1; }
   #home-all { padding-inline: 0; gap: 4px; flex: none; }
@@ -1328,3 +1335,79 @@ dialog::backdrop {
   .demo-shelf small { font-size: 13px; }
   #showcase-playable { flex: 1 1 auto; }
 }
+
+/* Licensed lobby art retains its original proportions in the catalogue and detail view. */
+.preview-art.studio-print {
+  display: block;
+  background: #142828;
+  aspect-ratio: auto;
+  flex: none;
+}
+.preview-art.studio-print img {
+  display: block;
+  height: auto;
+  object-fit: contain;
+}
+#preview-details .studio-print {
+  width: min(100%, 236px, 28vh);
+  border-radius: 10px;
+}
+#lobby .illustrated .studio-demo-badge {
+  /* Keep the destination name for assistive technology. The arrow sits by the studio. */
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#lobby .illustrated .preview-card:has(.studio-demo-badge) .preview-studio::after {
+  content: "↗";
+  color: var(--gold);
+}
+#lobby .illustrated .preview-studio {
+  justify-content: flex-start;
+  padding-right: 40px;
+  line-height: 20px;
+}
+#lobby .illustrated .preview-title { padding-right: 40px; }
+#lobby .illustrated .studio-star { inset: auto 0 2px auto; }
+#lobby .illustrated .studio-star:focus-visible { outline-offset: -3px; }
+#home-grid .illustrated .preview-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-top: 5px;
+}
+#lobby .illustrated .preview-card:hover .studio-print img { transform: none; }
+#home-grid .illustrated .preview-studio { font-size: 13px; }
+#home-studios { min-width: 0; }
+#home-studios .home-heading { margin-top: 6px; }
+#lobby > .feature { margin-top: 24px; }
+@media (max-width: 779.98px) {
+  #home-grid { gap: 12px 9px; }
+  #lobby #home-grid .illustrated .studio-star { inset: 0 0 auto auto; }
+  #lobby #home-grid .illustrated .studio-star .icon {
+    background-color: #071913d4;
+    color: white;
+    box-shadow: 0 0 0 1px #fff5;
+  }
+  #lobby #home-grid .illustrated .studio-star[aria-pressed="true"] .icon { color: var(--gold); }
+  #lobby #home-grid .illustrated :is(.preview-title, .preview-studio) { padding-inline: 0; }
+  #home-grid .illustrated .preview-title { font-size: 14px; }
+  #home-grid .illustrated .preview-studio { font-size: 12px; }
+}
+@media (max-width: 359.98px) {
+  #home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Hash navigation to the lobby includes the header, language and guest balance. */
+#lobby { scroll-margin-block-start: 155px; }
+.home-policy {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+#lobby #home-studios .home-heading { margin-bottom: 6px; }

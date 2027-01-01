@@ -1,6 +1,6 @@
-import { at, circle, cream, emblem, gold, ink, path, rect, svg } from "./art.js?v=d4fde17d212482c9";
-import { dealCards } from "./card-motion.js?v=d4fde17d212482c9";
-import { rollDice } from "./dice-motion.js?v=d4fde17d212482c9";
+import { at, circle, cream, emblem, gold, ink, path, rect, svg } from "./art.js?v=f3fce92ebab30b24";
+import { dealCards } from "./card-motion.js?v=f3fce92ebab30b24";
+import { rollDice } from "./dice-motion.js?v=f3fce92ebab30b24";
 
 const clamp = (n) => Math.max(0, Math.min(1, n));
 const ease = (n) => n * n * (3 - 2 * n);
