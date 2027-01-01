@@ -113,12 +113,24 @@
   .studio-star .icon {
     transition:
       color 0.15s ease-out,
-      transform 0.15s ease-out;
+      transform 0.16s ease-out;
   }
   .studio-star:where([aria-pressed="true"]) .icon {
     transform: scale(1.09);
   }
+  .studio-star:active .icon {
+    transform: scale(.9);
+    transition-duration: 70ms;
+  }
 }
+@media (prefers-reduced-motion: reduce) {
+  /* Explicitly end transitions that were already running when the OS
+     preference changed. A zero duration only stops new transitions. */
+  *, *::before, *::after, dialog::backdrop { transition-property: none; }
+  /* Base buttons otherwise jump by a pixel even with transitions disabled. */
+  button:active:not(:disabled) { transform: none; }
+}
+.home-navigation button[aria-disabled="true"]:active { transform: none; }
 .studio-toolbar {
   display: flex;
   justify-content: space-between;
@@ -594,34 +606,40 @@
     }
   }
 
-  /* The results grid is rebuilt on each keystroke. Animate the filters only. */
+  /* Selection and focus are visible immediately, with colour settling behind them. */
   :is(.filters, .studio-filters) select,
   #search,
   .studio-query {
     transition: border-color 160ms ease-out;
   }
-  :is(.rail-item, .deck-item, .star, #favorites) .icon {
+  :is(.rail-item, .deck-item, .star, #favorites, #showcase-favorites) .icon {
     transition: transform 160ms ease-out;
   }
-  :is(.rail-item, .deck-item, .star, #favorites)[aria-pressed="true"] .icon {
+  :is(.rail-item, .deck-item, .star, #favorites, #showcase-favorites)[aria-pressed="true"] .icon {
     transform: scale(1.09);
   }
   .rail-item[aria-pressed="true"] {
     background-color: #f7ce870c;
   }
 
-  /* Do not transform the menu itself. Its mobile alignment uses translateX. */
-  #language-trigger::after {
-    transition: transform 150ms ease-out;
+  header .wallet strong,
+  #home-all .home-count {
+    transition: color 130ms ease-out;
   }
+  /* Keep the language menu's mobile translateX and the dialog's top layer intact. */
   #language-menu:not([hidden]),
-  dialog[open],
   #showcase:not([hidden]) > .studio-intro,
   #lobby:not([hidden]) .feature-copy {
     animation: feltwing-open 140ms ease-out;
   }
+  dialog[open] {
+    animation: feltwing-dialog 170ms cubic-bezier(.2,.7,.3,1);
+  }
   dialog[open]::backdrop {
     animation: feltwing-dim 150ms ease-out;
+  }
+  @keyframes feltwing-dialog {
+    from { opacity: .88; translate: 0 5px; }
   }
   @keyframes feltwing-open {
     from {
@@ -1205,10 +1223,12 @@ dialog::backdrop {
   .home-navigation button:not([aria-disabled="true"]):hover { background: #223f38; }
   #home-studios #install:hover { border-color: #e2c382; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .home-navigation .fw-arrow { transition: translate .16s ease-out; }
-  #home-next:hover:not([aria-disabled="true"]) .fw-arrow { translate: 2px 0; }
-  #home-prev:hover:not([aria-disabled="true"]) .fw-arrow { translate: -2px 0; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :is(.home-navigation, .studio-pages, #preview-demo) .fw-arrow,
+  .account-link::after { transition: translate .15s ease-out; }
+  :is(#home-next, #showcase-next, #preview-demo):enabled:hover:not([aria-disabled="true"]) .fw-arrow,
+  .account-link:enabled:hover::after { translate: 2px 0; }
+  :is(#home-prev, #showcase-prev):enabled:hover:not([aria-disabled="true"]) .fw-arrow { translate: -2px 0; }
 }
 @media (max-width: 1150px) {
   #home-studios #install { font-size: 0; gap: 0; width: 46px; padding: 0; }
@@ -1286,11 +1306,19 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #home-grid .studio-tile {
-    animation: present-game 180ms ease-out;
+  /* The hit area, title and saved state stay still as the artwork changes. */
+  #home-grid .preview-art {
+    animation: present-game 160ms ease-out;
   }
   @keyframes present-game {
-    from { opacity: .7; transform: translateY(4px); }
+    from { opacity: .76; }
+  }
+  #showcase-grid .preview-art {
+    transition: opacity 150ms ease-out;
+  }
+  /* Only new posters fade in, and never on a search keystroke. */
+  @starting-style {
+    #showcase:not(:has(#showcase-search:focus)) #showcase-grid .preview-art { opacity: .76; }
   }
 }
 @media (max-width: 1039.98px) {
@@ -1663,7 +1691,14 @@ nav.studio-nav .fw-play { width: 18px; height: 18px; }
   #lobby .studio-grid .illustrated :is(.studio-info-only, .studio-demo-badge) { font-size: 12px; gap: 2px; }
 
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  #lobby .illustrated .preview-art { transition: transform .18s ease-out, outline-color .18s ease-out; }
+#lobby .illustrated .preview-card:focus-visible {
+  outline: 2px solid #a8efdb;
+  outline-offset: 2px;
+}
+#lobby .illustrated .preview-card:focus-visible .preview-title { color: var(--gold); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #lobby .illustrated .preview-art {
+    transition: opacity .15s ease-out, transform .18s ease-out, outline-color .18s ease-out;
+  }
   #lobby .illustrated .preview-card:hover .preview-art { transform: translateY(-3px); outline-color: #f0c468; }
 }

@@ -1,12 +1,13 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=5f36cf7a5d082f17";
-import { mountLanguageMenu } from "./language-menu.js?v=5f36cf7a5d082f17";
-import { mountShowcase } from "./showcase.js?v=5f36cf7a5d082f17";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=5f36cf7a5d082f17";
-import { animateRound } from "./round-motion.js?v=5f36cf7a5d082f17";
-import { instructions, outcomes } from "./outcomes.js?v=5f36cf7a5d082f17";
-import { watchViewport } from "./viewport.js?v=5f36cf7a5d082f17";
-import { watchSession } from "./session.js?v=5f36cf7a5d082f17";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=5f36cf7a5d082f17";
+import { languages, locale, lang, t, describe } from "./labels.js?v=d74feca1485fc168";
+import { mountLanguageMenu } from "./language-menu.js?v=d74feca1485fc168";
+import { promotions } from "./promotions.js?v=d74feca1485fc168";
+import { mountShowcase } from "./showcase.js?v=d74feca1485fc168";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=d74feca1485fc168";
+import { animateRound } from "./round-motion.js?v=d74feca1485fc168";
+import { instructions, outcomes } from "./outcomes.js?v=d74feca1485fc168";
+import { watchViewport } from "./viewport.js?v=d74feca1485fc168";
+import { watchSession } from "./session.js?v=d74feca1485fc168";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=d74feca1485fc168";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -159,6 +160,7 @@ async function syncTab() {
     if (state.csrf !== account.csrf || state.started !== account.started) return session?.close();
     session?.observe(state);
     if (state.role === "auditor") return;
+    offers.refresh();
     if (
       midnight(state.now) === midnight(account.now) &&
       state.spent === account.spent &&
@@ -251,6 +253,7 @@ modal.addEventListener("cancel", (e) => {
   if ($("#close").disabled) e.preventDefault();
 });
 modal.addEventListener("close", () => {
+  if (modal.open) return;
   if (presentation?.receipt) stopMotion();
   const cancel = Boolean($("#factor-code"));
   clearTimeout(factorTimer);
@@ -731,9 +734,9 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=5f36cf7a5d082f17");
+  const { offlinePost } = await import("./offline.js?v=d74feca1485fc168");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
-  if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
+  if (["play", "pause", "limit", "accept", "spin"].includes(method)) session.notify("changed");
   return result;
 }
 function update(a) {
@@ -747,9 +750,10 @@ function update(a) {
     a.stakes = account.stakes;
   }
   account = a;
+  offset = a.now - Date.now();
+  offers.access(account.csrf ?? account.started, account.role === "player");
 
   guestLoaded();
-  offset = a.now - Date.now();
   if (first && a.catalog) recover();
   if (a.round) {
     previousResult = last?.game === a.round.game ? last.result : null;
@@ -1253,6 +1257,7 @@ function accountOverview(offline = false) {
   result.id = "account-net";
   past.lastChild.append(latest);
   past.append(result);
+  if (allowOffers()) row("account-packs", "star", offers.offers, () => offers.launch());
   row("account-day", "grid", t("Отчёт за день"), () => dayReport());
   row(offline ? "device-limits" : "account-limits", "pause", t("Лимиты и пауза"), limits);
   root.append(amount, spending, meter, pause, controls);
@@ -1530,12 +1535,20 @@ const showcase = mountShowcase({
   mayVisit: () => account && account.role !== "auditor" && !session?.closed &&
     account.paused <= now() && account.spent < account.cap,
 });
+const allowOffers = () => !!account?.catalog && account.role !== "auditor" && account.studioOrigins == null && !session?.closed;
+const offers = promotions({
+  lang, post, show, date, messages, now, enabled: allowOffers,
+  blocked: () => !allowOffers() || account.paused > now() || account.spent >= account.cap,
+});
 navigate();
 start();
 let retryDayAfter = 0;
 function checkTime() {
   if (document.hidden || !account || account.role === "auditor" || session?.closed) return;
-  if (account.paused && !$("#pause-banner").hidden && account.paused <= now()) status();
+  if (account.paused && !$("#pause-banner").hidden && account.paused <= now()) {
+    status();
+    offers.access(account.csrf ?? account.started, account.role === "player");
+  }
   // Refresh at a UTC boundary without extending a web session. Back off while offline.
   if (!busy && midnight(account.now) !== midnight(now()) && Date.now() >= retryDayAfter) {
     retryDayAfter = Date.now() + 30000;

@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=5f36cf7a5d082f17";
+import { el, icon } from "./art.js?v=d74feca1485fc168";
 
-import { studioPage, coverSize } from "./studio-pages.js?v=5f36cf7a5d082f17";
+import { studioPage, coverSize } from "./studio-pages.js?v=d74feca1485fc168";
 
 // The catalogue distinguishes a studio page from an actual public demo URL.
 const playLabels = {
@@ -1190,7 +1190,7 @@ export function mountShowcase({ studiosOnly, guestReady, localTitle, lang, local
       pending = null;
     }
   }
-  import("./showcase-data.js?v=5f36cf7a5d082f17")
+  import("./showcase-data.js?v=d74feca1485fc168")
     .then(({ default: data }) => guestReady.then(() => prepare(data)))
     .catch(() => {
       summary.textContent = error;

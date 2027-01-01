@@ -1,15 +1,18 @@
-import { calculate, catalog, draw, stakes } from "./offline-rules.js?v=5f36cf7a5d082f17";
+import { calculate, catalog, draw, stakes } from "./offline-rules.js?v=d74feca1485fc168";
 
 const fields = {
   start: [],
   state: [],
   accept: ["adult"],
+  packs: [],
+  spin: ["pack", "request", "adult", "index"],
   play: ["request", "game", "choice", "stake"],
   pause: ["minutes"],
   limit: ["cap"],
   history: ["before"],
   day: ["day"],
 };
+const packSizes = { amber: 5, tide: 3 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 class Rejection extends Error {}
@@ -25,12 +28,17 @@ function validate(method, body) {
     keys.some((key) => !Object.hasOwn(body, key))
   )
     throw new Rejection("invalid");
-  const { request, game, choice, stake, adult, before, minutes, cap } = body;
+  const { request, game, choice, stake, adult, before, minutes, cap, pack, index } = body;
   if (
+    ((method === "play" || method === "spin") && (typeof request !== "string" || !uuid.test(request))) ||
+    (method === "spin" &&
+      (typeof pack !== "string" ||
+        !Object.hasOwn(packSizes, pack) ||
+        !Number.isInteger(index) ||
+        index < 1 ||
+        index > packSizes[pack])) ||
     (method === "play" &&
-      (typeof request !== "string" ||
-        !uuid.test(request) ||
-        typeof game !== "string" ||
+      (typeof game !== "string" ||
         !Object.hasOwn(catalog, game) ||
         !catalog[game].choices.includes(choice) ||
         !stakes.includes(stake))) ||
@@ -40,7 +48,8 @@ function validate(method, body) {
     (method === "limit" && (!Number.isInteger(cap) || cap < 5 || cap > 5000 || cap % 5))
   )
     throw new Rejection("invalid");
-  return { request, game, choice, stake, before, minutes, cap, day: body.day };
+  if (method === "spin" && adult !== true) throw new Rejection("adult");
+  return { request, game, choice, stake, before, minutes, cap, day: body.day, pack, index };
 }
 
 function read(operation) {
@@ -76,6 +85,35 @@ function history(rounds, before = 0) {
   });
 }
 
+async function spentToday(rounds, now) {
+  const day = IDBKeyRange.lowerBound(now - (now % 86400000));
+  const today = await read(rounds.index("created").getAll(day));
+  return today.reduce((sum, row) => sum + row.stake, 0);
+}
+
+async function packHistory(profile, guest, ledger, method, data, now) {
+  // Keep free spins out of both the guest state and the credit ledger.
+  const key = ["packs", guest.started];
+  const rounds = (await read(profile.get(key))) ?? [];
+  if (method === "packs") return { rounds };
+  const { pack, request, index } = data;
+  const previous = rounds.find((row) => row.request === request);
+  if (previous) {
+    if (previous.pack !== pack || previous.index !== index) throw new Rejection("conflict");
+    return { rounds };
+  }
+  if (index !== rounds.filter((row) => row.pack === pack).length + 1) throw new Rejection("conflict");
+  if (guest.paused > now) throw new Rejection("paused");
+  if ((await spentToday(ledger, now)) >= guest.cap) throw new Rejection("limit");
+  const outcome = draw(125);
+  const symbols = [Math.floor(outcome / 25), Math.floor(outcome / 5) % 5, outcome % 5];
+  const distinct = new Set(symbols).size;
+  const stars = distinct === 1 ? 10 : distinct === 2 ? 2 : 0;
+  rounds.push({ pack, index, request, symbols, stars, at: now });
+  await read(profile.put(rounds, key));
+  return { rounds };
+}
+
 async function apply(tx, method, data) {
   const profile = tx.objectStore("profile");
   const rounds = tx.objectStore("rounds");
@@ -104,9 +142,9 @@ async function apply(tx, method, data) {
     guest.cap = data.cap;
   }
 
-  const day = IDBKeyRange.lowerBound(now - (now % 86400000));
-  const today = await read(rounds.index("created").getAll(day));
-  let spent = today.reduce((sum, row) => sum + row.stake, 0);
+  if (method === "packs" || method === "spin")
+    return packHistory(profile, guest, rounds, method, data, now);
+  let spent = await spentToday(rounds, now);
   let changed = ["accept", "limit", "pause"].includes(method);
   let round;
   if (method === "play") {
@@ -141,7 +179,7 @@ export async function offlinePost(method, body = {}) {
   try {
     const data = validate(method, body);
     db = await open();
-    const mode = ["history","state","day"].includes(method) ? "readonly" : "readwrite";
+    const mode = ["history", "state", "day", "packs"].includes(method) ? "readonly" : "readwrite";
     const tx = db.transaction(["profile", "rounds"], mode);
     const committed = new Promise((resolve) => {
       tx.oncomplete = () => resolve(true);
