@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=81a89b627edf2f7f";
+import { el, icon } from "./art.js?v=5f36cf7a5d082f17";
 
-import { studioPage, coverSize } from "./studio-pages.js?v=81a89b627edf2f7f";
+import { studioPage, coverSize } from "./studio-pages.js?v=5f36cf7a5d082f17";
 
 // The catalogue distinguishes a studio page from an actual public demo URL.
 const playLabels = {
@@ -314,97 +314,114 @@ const translations = {
     "Selezione",
   ],
 };
-const motifs = [
-  "crown",
-  "fruit",
-  "gem",
-  "cards",
-  "roulette",
-  "dice",
-  "sun",
-  "ship",
-  "flame",
-  "moon",
-  "coin",
-  "temple",
-  "clover",
-  "bolt",
-  "bell",
-  "fish",
-  "seven",
-  "star",
-  "mountain",
-  "horseshoe",
+const galleryText = {
+  ru: ["Главная", "Иллюстрация Feltwing", "Обложка студии", "Демо открываются на сайтах студий с отдельным тестовым балансом. Доступ зависит от региона."],
+  en: ["Home", "Feltwing illustration", "Studio artwork", "Demos open on studio sites with a separate test balance. Availability varies by region."],
+  de: ["Start", "Illustration von Feltwing", "Cover des Studios", "Demos laufen beim Studio mit eigenem Testguthaben. Die Verfügbarkeit ist regional unterschiedlich."],
+  fr: ["Accueil", "Illustration Feltwing", "Visuel du studio", "Les démos s’ouvrent chez le studio avec un solde virtuel distinct, selon la région."],
+  es: ["Inicio", "Ilustración de Feltwing", "Portada del estudio", "Las demos se abren en el sitio del estudio con saldo de prueba independiente, según la región."],
+  pt: ["Início", "Ilustração Feltwing", "Capa do estúdio", "As demos abrem no site do estúdio com saldo de teste próprio, conforme a região."],
+  it: ["Home", "Illustrazione Feltwing", "Copertina dello studio", "Le demo si aprono sul sito dello studio con un saldo di prova separato, in base alla regione."],
+  zh: ["首页", "Feltwing 插画", "工作室封面", "演示游戏使用工作室网站的独立测试余额，开放情况视地区而定。"],
+};
+// Catalogue artwork is independent of the studio. Slots are indexed row-major in
+// six 4×4 sheets. Bind the lead titles explicitly so filtering never changes art.
+const leadArt = new Map([
+  "Gates of Olympus", "Big Bass Bonanza", "Book of Dead", "Sugar Rush",
+  "Crazy Time", "Starburst", "Sweet Bonanza", "Wanted Dead Or a Wild",
+  "Starlight Princess", "Lightning Roulette", "Aztec Clusters", "Fruit Party",
+  "Book of Shadows", "Funky Time", "Iron Bank", "Chicken Rush",
+].map((name, i) => [name, i]));
+const subjects = [
+  [/lightning roulette|auto roulette/i, 9], [/roulette/i, 37, 9], [/wheel|crazy time/i, 4],
+  [/poker|blackjack|black jack|hold.em/i, 34, 38], [/baccarat|punto|card|solitaire/i, 38, 34],
+  [/dice|craps|sic bo/i, 36], [/keno|bingo|lotto|lottery/i, 35], [/plinko|pins\b/i, 39],
+  [/rocket|crash|jet\b/i, 41, 40], [/aviat|plane|flight|pilot/i, 40], [/soccer|football|penalty/i, 42],
+  [/dragon/i, 16, 59], [/buffalo|bison/i, 18], [/wolf|wolves/i, 19], [/tiger/i, 26],
+  [/\bpigg?|piggy/i, 27], [/snake|cobra|serpent|python/i, 50], [/horse|stallion|mustang/i, 54, 31],
+  [/rooster|chicken|hen\b/i, 15], [/flamingo|tropic|beach/i, 55], [/cats?\b|kitty|kitten/i, 56],
+  [/panda/i, 57], [/dog|puppy|hound/i, 58], [/elephant|mammoth/i, 60], [/phoenix/i, 63],
+  [/shark/i, 82], [/panther|jaguar/i, 84], [/butterfly/i, 87], [/eagle|falcon/i, 93],
+  [/bass|fish|angler/i, 1], [/pearl|oyster|mermaid/i, 74], [/sea\b|ocean|reef|coral|island/i, 88, 29],
+  [/pirate|corsair/i, 48, 29], [/ship|sail|seas\b/i, 29], [/viking|nordic|asgard|valhalla|thor\b/i, 83],
+  [/sparta|gladiator|roman|warrior/i, 49], [/sword|knight|excalibur|blade/i, 22],
+  [/zeus|hades|poseidon|god of/i, 71], [/olymp|temple|rome|athena/i, 0, 71],
+  [/aztec|inca\b|maya/i, 10, 73], [/book|tome|scroll/i, 2, 12], [/pharaoh|anubis|cleopatra/i, 20],
+  [/nile|pyramid|egypt|mumm|desert|sahara/i, 76, 20], [/buddha/i, 79], [/china|chinese|lantern|lunar|panda|fu \b/i, 77, 59],
+  [/wizard|merlin|sorcer|witch|magic/i, 61, 12], [/genie|lamp|arab|persia|sultan/i, 80],
+  [/queen|princess|goddess|lady|empress/i, 8], [/royal|king|crown|prince/i, 25, 70], [/castle|fortress/i, 70],
+  [/santa|christmas|xmas/i, 21, 23], [/snow|ice\b|frozen|frost|winter/i, 69],
+  [/pumpkin|hallow|spooky|ghost/i, 51], [/skull|muertos|mexico|fiesta|dead/i, 67, 48],
+  [/joker|jester|mask|clown|circus|carnival/i, 94], [/love|heart|valentine/i, 75],
+  [/cowboy|wild west|sheriff|bandit|outlaw|wanted|guns/i, 7], [/train\b|express/i, 43],
+  [/race|racing|cars?\b|speed/i, 89], [/disco|dance|party|funk|music|rock n/i, 13],
+  [/vegas|city|neon|miami|cyber/i, 78], [/space|cosmic|galaxy|planet|alien|astro/i, 90],
+  [/moon|night|midnight/i, 85, 53], [/sun\b|solar|zodiac/i, 86], [/star/i, 5, 86],
+  [/cherr/i, 64], [/chilli|chili|pepper/i, 65], [/berr/i, 66], [/sugar|gummy|sweet|candy|bonbon/i, 3, 6],
+  [/fruit|watermelon|lemon|juicy/i, 11, 64, 66], [/bell/i, 23], [/luck|clover|irish|leprechaun|rainbow/i, 30, 91, 31],
+  [/clock|time|watch/i, 53], [/bank|vault|safe\b/i, 14, 45], [/key\b|door|lock\b/i, 81],
+  [/chest|treasure|riches/i, 72, 62], [/diamond/i, 24], [/ruby|gem|jewel|stone|crystal|mine/i, 68, 5, 95, 24],
+  [/lightning|thunder|electric|storm|volcan/i, 28], [/firework|festival|blast/i, 92],
+  [/fire|flame|burn|hot|blaz|inferno/i, 52, 95, 28], [/seven|777|\b7\b/i, 32, 44],
+  [/jackpot|reel|spin|slot/i, 44, 32, 4], [/cash|money|dollar|bucks/i, 45, 17],
+  [/coin|gold|fortune|wealth/i, 17, 72, 46, 62], [/cup|trophy|champion/i, 47],
 ];
-const themes = [
-  [/book|tome/i, "book"],
-  [/sugar|candy/i, "candy"],
-  [/clock|time/i, "clock"],
-  [/bank|vault/i, "bank"],
-  [/olymp|temple|rome|anubis|aztec|egypt|nile|zeus/i, "temple"],
-  [/bass|fishing|ocean|shark/i, "fish"],
-  [/magic|moon|night|vampire|wolf/i, "moon"],
-  [/royal|king|queen|crown|princess/i, "crown"],
-  [/fruit|berry|sweet|cherry/i, "fruit"],
-  [/roulett|wheel/i, "roulette"],
-  [/dice|craps|sic bo/i, "dice"],
-  [/poker|blackjack|baccarat|punto|card/i, "cards"],
-  [/coin|cash|gold|money/i, "coin"],
-  [/fire|flame|dragon|burn|hot/i, "flame"],
-  [/lightning|electric|thunder|power|chaos/i, "bolt"],
-  [/star|space|galaxy/i, "star"],
-  [/gem|diamond|jewel|crystal/i, "gem"],
-  [/pirate|ship|island|treasure|uncharted seas/i, "ship"],
-  [/7|seven/i, "seven"],
-  [/wild west|cowboy|wanted|horse/i, "horseshoe"],
-  [/lucky|irish|clover/i, "clover"],
-  [/zodiac/i, "sun"],
-];
+const genericArt = {
+  live: [4, 13, 33, 78, 94], table: [33, 34, 38, 47],
+  instant: [17, 24, 28, 39, 41, 47, 78, 92],
+  slots: [5, 12, 17, 22, 24, 25, 28, 32, 44, 46, 47, 53, 62, 68, 70, 72, 78, 81, 85, 86, 92, 95],
+};
+function illustration(item, eager) {
+  const seed = Number.parseInt(item.id.slice(-8), 16);
+  let code = leadArt.get(item.title);
+  if (code === undefined) {
+    const choice = subjects.find(([match]) => match.test(item.title));
+    const pool = genericArt[item.category] ?? genericArt.slots;
+    code = choice ? choice[1 + seed % (choice.length - 1)] : pool[seed % pool.length];
+  }
+  const frame = el("span", "preview-art studio-print catalogue-print");
+  frame.dataset.poster = String(code);
+  frame.setAttribute("aria-hidden", "true");
+  const img = el("img", `poster-sheet col-${code % 4} row-${Math.floor(code / 4) % 4}`);
+  img.alt = "";
+  img.width = 1024;
+  img.height = 1536;
+  img.decoding = "async";
+  img.loading = eager ? "eager" : "lazy";
+  img.addEventListener("error", () => {
+    const mark = svg("svg", { viewBox: "0 0 240 150", focusable: "false", class: "poster-mark" });
+    mark.append(svg("use", { href: "./motifs.svg#gem", width: 240, height: 150 }));
+    img.replaceWith(mark);
+  }, { once: true });
+  img.src = `./posters-${Math.floor(code / 16)}.webp`;
+  const longest = Math.max(...item.title.split(/\s+/).map(word => word.length));
+  const size = item.title.length > 32 || longest > 13 ? "small" : item.title.length > 18 || longest > 9 ? "medium" : "large";
+  frame.append(img, el("span", `poster-type ${size}`, item.title));
+  return frame;
+}
 function svg(tag, attrs) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
   return node;
 }
-function picture(item, eager = false) {
-  const seed = Number.parseInt(item.id.slice(-8), 16);
-  const frame = el("span", `preview-art ink-${seed % 9} cut-${(seed >>> 10) % 3}`);
+function picture(item, eager = false, credit) {
+  const source = item.cover && /^preview-[\da-f]{64}\.webp$/.test(item.cover);
+  if (credit) credit.textContent = source ? credit.dataset.studio : credit.dataset.art;
+  if (!source) return illustration(item, eager);
+  const frame = el("span", "preview-art studio-print");
   frame.setAttribute("aria-hidden", "true");
-  if (item.cover && /^preview-[\da-f]{64}\.webp$/.test(item.cover)) {
-    const img = el("img");
-    img.alt = "";
-    frame.classList.add("studio-print");
-    [img.width, img.height] = coverSize(item.id);
-    img.loading = eager ? "eager" : "lazy";
-    img.decoding = "async";
-    if (eager) img.fetchPriority = "high";
-    img.addEventListener("error", () => {
-      // A missing thumbnail never takes away a game's label, action or keyboard focus.
-      const fallback = picture({ ...item, cover: null });
-      frame.replaceChildren(...fallback.childNodes);
-      frame.className = fallback.className;
-    }, { once: true });
-    frame.append(img);
-    img.src = `./${item.cover}`;
-  } else {
-    const motif =
-      themes.find(([pattern]) => pattern.test(item.title))?.[1] || motifs[(seed >>> 15) % motifs.length];
-    const canvas = svg("svg", { viewBox: "0 0 240 150", focusable: "false" });
-    canvas.append(
-      svg("path", {
-        class: "preview-foil",
-        d: "M7 23Q24 23 24 6H216Q216 23 233 23V127Q216 127 216 144H24Q24 127 7 127ZM15 75L37 53V97ZM225 75L203 53V97ZM120 5L212 75L120 145L28 75Z",
-      }),
-      svg("circle", { cx: 120, cy: 75, r: 64, class: "preview-seal" }),
-      svg("use", {
-        href: `./motifs.svg#${motif}`,
-        x: 40,
-        y: 5,
-        width: 160,
-        height: 140,
-      }),
-    );
-    frame.append(canvas);
-  }
+  const img = el("img");
+  img.alt = "";
+  [img.width, img.height] = coverSize(item.id);
+  img.loading = eager ? "eager" : "lazy";
+  img.decoding = "async";
+  if (eager) img.fetchPriority = "high";
+  img.addEventListener("error", () => {
+    if (credit) credit.textContent = credit.dataset.art;
+    frame.replaceWith(illustration(item, eager));
+  }, { once: true });
+  frame.append(img);
+  img.src = `./${item.cover}`;
   return frame;
 }
 function direction(kind) {
@@ -472,7 +489,8 @@ const picks = [
   "12 Zodiacs", "Book of Shadows",
 ];
 
-export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayVisit, requestStudio, showTiles, retryText }) {
+export function mountShowcase({ studiosOnly, guestReady, localTitle, lang, locale, show, mayVisit, requestStudio, showTiles, retryText }) {
+  const [homeLabel, illustrationCredit, studioCredit, demoNote] = galleryText[lang];
   const [sortText, studioText, savedText, findMore] = discoveryLabels[lang];
   const collator = new Intl.Collator(locale, { numeric: true });
   const saved = new Set();
@@ -531,7 +549,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   heading.setAttribute("role", "heading");
   heading.setAttribute("aria-level", "1");
   heading.tabIndex = -1;
-  const close = action("showcase-close", back, () => {
+  const close = action("showcase-close", studiosOnly ? homeLabel : back, () => {
     location.hash = "lobby";
   });
   close.prepend(direction("back"));
@@ -635,12 +653,16 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       showStudios(true);
       history.replaceState(null,"","#demos");
     }
+    markRoute();
     filter();
   });
   function resetLaunch() {
     showStudios(false);
     direct.setAttribute("aria-pressed", "false");
-    if (location.hash === "#demos") history.replaceState(null,"","#showcase");
+    if (location.hash === "#demos") {
+      history.replaceState(null,"","#showcase");
+      markRoute();
+    }
   }
   direct.hidden = true;
   tools.append(summary, pinned, demos, direct);
@@ -661,10 +683,10 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   position.append(pageText, jump, pageCount);
   pager.append(previous, position, next);
   empty.hidden = pager.hidden = filters.hidden = true;
-  panel.append(intro, el("p", "studio-caption", studioNote), filters, tools, grid, empty, pager);
+  panel.append(intro, el("p", "studio-caption", studiosOnly ? demoNote : studioNote), filters, tools, grid, empty, pager);
   const spotlight = element("section", "home-studios");
   spotlight.setAttribute("aria-labelledby", "home-title");
-  const caption = element("h2", "home-title", studioHeadings[lang]);
+  const caption = element(studiosOnly ? "h1" : "h2", "home-title", studioHeadings[lang]);
   const picker = select("home-provider", featured);
   picker.setAttribute("aria-label", allStudios);
   const full = action("home-all", "", () => go("", picker.value));
@@ -719,6 +741,29 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   home[2].before(spotlight, bar);
   home[0].append(el("span", "local-studio", "Feltwing"));
   lobby.append(shelves, panel);
+  const nav = document.querySelector("nav");
+  const demosLink = el("a", "", badgeText);
+  function markRoute() {
+    for (const link of nav.querySelectorAll("a")) {
+      if (link.hash === location.hash) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  if (studiosOnly) {
+    for (const section of home.splice(0, 3)) section.hidden = true;
+    launchBar.hidden = true;
+    const mainLink = el("a", "", homeLabel);
+    mainLink.href = "#lobby";
+    mainLink.prepend(icon("grid"));
+    const libraryLink = el("a", "", catalogueLabel);
+    libraryLink.href = "#showcase";
+    libraryLink.prepend(icon("search"));
+    demosLink.href = "#demos";
+    demosLink.prepend(direction("play"));
+    demosLink.hidden = true;
+    nav.replaceChildren(mainLink, libraryLink, demosLink);
+    nav.classList.add("studio-nav");
+  }
   let rows = [],
     filtered = [],
     page = 0,
@@ -828,9 +873,14 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     const box = element("div", "preview-details");
     const demoHint = item.direct && item.listing.button
       ? studioInstructions[lang].replace("{button}", item.listing.button) : separate;
+    const credit = el("small", "cover-origin");
+    credit.dataset.art = illustrationCredit;
+    credit.dataset.studio = studioCredit;
+    const subtitle = el("strong", "", `${item.provider} · ${kinds[item.category]}`);
+    subtitle.append(credit);
     box.append(
-      picture(item),
-      el("strong", "", `${item.provider} · ${kinds[item.category]}`),
+      picture(item, true, credit),
+      subtitle,
       el("p", "", destinationFor(item.id) === null ? denied : destinationFor(item.id) ? once : item.direct ? demoHint : item.available ? availableText : notice),
     );
     if (item.available) {
@@ -904,12 +954,17 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     );
     if (item.available) {
       const badge = el("span", "studio-demo-badge", item.direct || destinationFor(item.id) ? badgeText : pageBadge);
-      (item.cover ? studio : badge).append(direction("exit"));
+      badge.append(direction("exit"));
       if(item.direct) badge.classList.add("direct-play");
       button.append(badge);
-    } else studio.append(lock);
+    } else {
+      const label = { ru: "Об игре", en: "Details", de: "Details", es: "Detalles", fr: "Détails", pt: "Detalhes", it: "Dettagli", zh: "详情" };
+      const status = el("span", "studio-info-only", label[lang]);
+      status.append(lock);
+      button.append(status);
+    }
     button.append(picture(item, eager === true), el("strong", "preview-title", item.title), studio);
-    const tile = el("article", item.cover ? "studio-tile illustrated" : "studio-tile");
+    const tile = el("article", "studio-tile illustrated");
     const star = el("button", "studio-star");
     star.type = "button";
     star.dataset.id = item.id;
@@ -1135,7 +1190,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       pending = null;
     }
   }
-  import("./showcase-data.js?v=81a89b627edf2f7f")
+  import("./showcase-data.js?v=5f36cf7a5d082f17")
     .then(({ default: data }) => guestReady.then(() => prepare(data)))
     .catch(() => {
       summary.textContent = error;
@@ -1145,7 +1200,11 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       shelves.hidden = true;
     });
   function display(open) {
-    if (panel.hidden === !open) return;
+    if (panel.hidden === !open) {
+      if (open && prepared && (location.hash === "#demos") !== (direct.getAttribute("aria-pressed") === "true"))
+        clear("", "", "", location.hash === "#demos");
+      return;
+    }
     for (const node of home) node.hidden = open;
     panel.hidden = !open;
     if (open && prepared && location.hash === "#demos") {
@@ -1167,7 +1226,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       total++;
       demoCounts.set(row.provider, (demoCounts.get(row.provider) ?? 0) + 1);
     }
-    direct.hidden = openDirect.hidden = !total;
+    demosLink.hidden = direct.hidden = openDirect.hidden = !total;
     if (!total) resetLaunch();
     direct.replaceChildren(badgeText, el("span","studio-number",format(total)));
     openDirect.replaceChildren(direction("play"), el("span", "", badgeText), el("small", "demo-total", format(total)));
@@ -1189,5 +1248,9 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     }
     if (!panel.hidden && (demos.getAttribute("aria-pressed") === "true" || direct.hidden || demos.hidden)) filter();
   }
-  return { title, display, arrange, setOrigins, hidden: () => panel.hidden };
+  function search() {
+    window.addEventListener("hashchange", () => query.focus(), { once: true });
+    go();
+  }
+  return { title, display, arrange, setOrigins, search, hidden: () => panel.hidden };
 }

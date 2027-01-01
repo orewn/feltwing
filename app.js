@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=81a89b627edf2f7f";
-import { mountLanguageMenu } from "./language-menu.js?v=81a89b627edf2f7f";
-import { mountShowcase } from "./showcase.js?v=81a89b627edf2f7f";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=81a89b627edf2f7f";
-import { animateRound } from "./round-motion.js?v=81a89b627edf2f7f";
-import { instructions, outcomes } from "./outcomes.js?v=81a89b627edf2f7f";
-import { watchViewport } from "./viewport.js?v=81a89b627edf2f7f";
-import { watchSession } from "./session.js?v=81a89b627edf2f7f";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=81a89b627edf2f7f";
+import { languages, locale, lang, t, describe } from "./labels.js?v=5f36cf7a5d082f17";
+import { mountLanguageMenu } from "./language-menu.js?v=5f36cf7a5d082f17";
+import { mountShowcase } from "./showcase.js?v=5f36cf7a5d082f17";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=5f36cf7a5d082f17";
+import { animateRound } from "./round-motion.js?v=5f36cf7a5d082f17";
+import { instructions, outcomes } from "./outcomes.js?v=5f36cf7a5d082f17";
+import { watchViewport } from "./viewport.js?v=5f36cf7a5d082f17";
+import { watchSession } from "./session.js?v=5f36cf7a5d082f17";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=5f36cf7a5d082f17";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -209,6 +209,9 @@ function localizePage() {
   };
   if (!location.hash) window.history.replaceState(null, "", "#lobby");
 }
+const studiosOnly = location.origin !== "https://appassets.androidplatform.net" &&
+  document.documentElement.dataset.lobby === "studios";
+if (!studiosOnly) document.documentElement.dataset.lobby = "full";
 localizePage();
 mountLanguageMenu();
 const compass = (value) =>
@@ -555,7 +558,7 @@ function navigate(event) {
   stopMotion();
   if (session?.closed) return;
   const id = location.hash.slice(1);
-  const invalid = account?.catalog && !Object.hasOwn(account.catalog, id);
+  const invalid = studiosOnly || account?.catalog && !Object.hasOwn(account.catalog, id);
   const previews = (id === "showcase" || id === "demos") && account?.role !== "auditor";
   const lobby = (id === "lobby" || previews || invalid) && account?.role !== "auditor";
   if (lobby && !previews && id !== "lobby") window.history.replaceState(null, "", "#lobby");
@@ -571,14 +574,14 @@ function navigate(event) {
   game = Object.hasOwn(games, id) ? id : "cards";
   document.title = `${previews ? showcase.title : lobby ? t("Все игры") : games[game][0]} · ${brandName}`;
   for (const a of document.querySelectorAll("nav a")) {
-    if (!previews && a.hash === (lobby ? "#lobby" : `#${game}`)) a.setAttribute("aria-current", "page");
+    if (a.hash === (previews ? location.hash : lobby ? "#lobby" : `#${game}`)) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   if (account?.catalog) {
     choice = last?.game === game ? last.choice : account.catalog[game].choices[0];
     render();
     if (event && !modal.open) {
-      const heading = previews ? $("#showcase-title") : lobby ? $("#lobby h1") : $("#title");
+      const heading = previews ? $("#showcase-title") : lobby ? $(studiosOnly ? "#home-title" : "#lobby h1") : $("#title");
       heading.tabIndex = -1;
       const target = lobby && !previews && lobbyTrigger?.offsetWidth ? lobbyTrigger : heading;
       target.focus({ preventScroll: true });
@@ -591,7 +594,7 @@ function render() {
   const { role, balance, recent, catalog, stakes } = account;
   const auditor = role === "auditor";
   $("#auditor").hidden = !auditor;
-  const inLobby = ["#lobby", "#showcase", "#demos"].includes(location.hash);
+  const inLobby = studiosOnly || ["#lobby", "#showcase", "#demos"].includes(location.hash);
   $("#player").hidden = auditor || inLobby;
   $("#lobby").hidden = auditor || !inLobby;
   $("nav").hidden = auditor;
@@ -728,7 +731,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=81a89b627edf2f7f");
+  const { offlinePost } = await import("./offline.js?v=5f36cf7a5d082f17");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -962,7 +965,7 @@ function showWallet() {
     [t("Остаток дневного лимита"), credits(Math.max(0, account.cap - account.spent))],
   ]);
   const recent = el("section", "shortcuts");
-  const lastPlayed = [...new Set(account.recent.map((round) => round.game))].slice(0, 3);
+  const lastPlayed = studiosOnly ? [] : [...new Set(account.recent.map((round) => round.game))].slice(0, 3);
   if (lastPlayed.length) {
     recent.append(el("h3", "", t("Недавние игры")));
     for (const id of lastPlayed) {
@@ -1359,6 +1362,7 @@ const artObserver =
       )
     : null;
 function showTiles() {
+  if (studiosOnly) return;
   if (!account?.catalog) return;
   featureDeck();
   const root = $("#tiles");
@@ -1500,6 +1504,10 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && $("#tiles").childElementCount === 1) $("#tiles .tile a")?.click();
   } else if (event.key === "/" && !event.target.matches("input, textarea, select, [contenteditable]")) {
     event.preventDefault();
+    if (studiosOnly) {
+      showcase.search();
+      return;
+    }
     search.focus();
     search.select();
   }
@@ -1516,7 +1524,8 @@ let guestLoaded;
 const guestReady = new Promise(resolve => { guestLoaded = resolve; });
 const showcase = mountShowcase({
   guestReady,
-  localTitle: (id) => account?.catalog?.[id]?.title,
+  studiosOnly,
+  localTitle: (id) => studiosOnly ? undefined : account?.catalog?.[id]?.title,
   lang, locale, show, showTiles, retryText: t("Повторить"),
   mayVisit: () => account && account.role !== "auditor" && !session?.closed &&
     account.paused <= now() && account.spent < account.cap,
