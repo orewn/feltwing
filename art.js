@@ -1,4 +1,10 @@
+// Primitives shared by the static renderer and the transient motion layers.
+export { svg, path, rect, circle, at, ink, ruby, ivory, cream, gold, brass, emblem, card, die };
 const icons = {
+  replay: "M4 11A8 8 0 1 1 6 18M4 4v7h7M11 9l5 3-5 3Z",
+  pace: "M4 6l8 6-8 6M12 6l8 6-8 6",
+  skip: "M4 5l10 7L4 19ZM18 5v14",
+  still: "M4 6h16v12H4ZM3 21L21 3",
   double:
     "M3 3h6q2 0 2 2v6q0 2-2 2H3q-2 0-2-2V5q0-2 2-2ZM4 6h.1M8 10h.1M15 11h6q2 0 2 2v6q0 2-2 2h-6q-2 0-2-2v-6q0-2 2-2ZM16 14h.1M20 18h.1",
   search: "M17.5 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2.2 5.3 6.2 6.2M16.5 18.5l2-2",
@@ -375,7 +381,9 @@ function dial(group, game, token, i) {
       game === "l_wind"
         ? Math.max(winds.indexOf(token), arrows.indexOf(token))
         : Number(token) - (game === "l_zero" ? 0 : 1);
-    const needle = at(0, 0, (index * 360) / divisions);
+    const angle = (index * 360) / divisions;
+    const needle = at(0, 0, angle);
+    needle.dataset.angle = String(angle);
     needle.append(path("M-6-53H6L0-38Z", cream, "#503311", 1));
     group.append(needle);
   }
@@ -428,6 +436,7 @@ function pieces(game, spec, result) {
   const space = cards ? 129 : dice ? 123 : reels ? 110 : 127;
   const height = cards ? 230 : dice ? 205 : reels ? 200 : 184;
   const board = stage(Math.max(count * space + 20, game === "cards" ? 350 : count === 1 ? 205 : 307), height);
+  board.dataset.kind = cards ? "cards" : dice ? "dice" : render === symbol ? "symbol" : "dial";
   if (game === "cards") {
     for (const side of [-1, 1]) {
       const back = at(side * 68, 8, side * 15);
@@ -460,4 +469,5 @@ export function draw(game, round, spec) {
   const board = game === "wheel" ? wheel(spec, round?.result) : pieces(game, spec, round?.result);
   if (round) board.classList.add("revealed");
   canvas.replaceChildren(board);
+  return board;
 }

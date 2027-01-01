@@ -13,16 +13,17 @@
 <meta name="theme-color" content="#10191e">
 <title>Feltwing Demo</title>
 <link rel="icon" href="./mark.svg">
-<link rel="modulepreload" href="./labels.js">
-<link rel="modulepreload" href="./art.js">
-<link rel="modulepreload" href="./mobile.js">
-<link rel="modulepreload" href="./outcomes.js">
-<link rel="modulepreload" href="./viewport.js">
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./table-art.css">
-<link rel="stylesheet" href="./showcase.css">
-<link rel="stylesheet" href="./language-menu.css">
-<script type="module" src="./app.js"></script>
+<link rel="modulepreload" href="./labels.js?v=31e8f8fc124a866d">
+<link rel="modulepreload" href="./art.js?v=31e8f8fc124a866d">
+<link rel="modulepreload" href="./round-motion.js?v=31e8f8fc124a866d">
+<link rel="modulepreload" href="./mobile.js?v=31e8f8fc124a866d">
+<link rel="modulepreload" href="./outcomes.js?v=31e8f8fc124a866d">
+<link rel="modulepreload" href="./viewport.js?v=31e8f8fc124a866d">
+<link rel="stylesheet" href="./style.css?v=31e8f8fc124a866d">
+<link rel="stylesheet" href="./table-art.css?v=31e8f8fc124a866d">
+<link rel="stylesheet" href="./showcase.css?v=31e8f8fc124a866d">
+<link rel="stylesheet" href="./language-menu.css?v=31e8f8fc124a866d">
+<script type="module" src="./app.js?v=31e8f8fc124a866d"></script>
 </head>
 <body>
 <header><div class="wrap shell">
@@ -74,6 +75,8 @@
   <section class="felt" aria-label="Игровой стол">
    <div class="etch" aria-hidden="true"></div>
    <div id="art" aria-hidden="true"></div>
+   <button type="button" id="motion-mode" hidden></button>
+   <button type="button" id="motion-replay" hidden></button>
    <div id="status" role="status" aria-live="polite">Открываем стол…</div>
   </section>
   <section class="bet" aria-label="Параметры раунда">
@@ -82,7 +85,8 @@
     <fieldset class="choices" id="stakes" aria-labelledby="cost"></fieldset>
    </div>
    <div class="odds"><div class="row"><span>Вероятность</span><b id="chance">—</b></div><div class="row"><span id="return-label">При совпадении</span><b id="reward">—</b></div><div class="row"><span>Чистый итог</span><b id="net">—</b></div></div>
-   <button type="button" class="primary" id="play" disabled>Открыть карту</button>
+   <div id="play-block" role="status" hidden></div>
+   <button type="button" class="primary" id="play" aria-describedby="play-block" disabled>Открыть карту</button>
   </section>
  </div>
  <p class="notice"><span>21+</span><strong>Демо</strong> Только виртуальные кредиты. Без денежных ставок, платежей и призов.</p>

@@ -1,11 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js";
-import { mountLanguageMenu } from "./language-menu.js";
-import { mountShowcase } from "./showcase.js";
-import { draw, el, etch, icon, signs } from "./art.js";
-import { instructions, outcomes } from "./outcomes.js";
-import { watchViewport } from "./viewport.js";
-import { watchSession } from "./session.js";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js";
+import { languages, locale, lang, t, describe } from "./labels.js?v=31e8f8fc124a866d";
+import { mountLanguageMenu } from "./language-menu.js?v=31e8f8fc124a866d";
+import { mountShowcase } from "./showcase.js?v=31e8f8fc124a866d";
+import { draw, el, etch, icon, signs } from "./art.js?v=31e8f8fc124a866d";
+import { animateRound } from "./round-motion.js?v=31e8f8fc124a866d";
+import { instructions, outcomes } from "./outcomes.js?v=31e8f8fc124a866d";
+import { watchViewport } from "./viewport.js?v=31e8f8fc124a866d";
+import { watchSession } from "./session.js?v=31e8f8fc124a866d";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=31e8f8fc124a866d";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -111,6 +112,7 @@ let game = "cards",
 const now = () => Date.now() + offset;
 const session = watchSession({ refresh: syncTab, end: endSession });
 function endSession() {
+  stopMotion();
   clearTimeout(factorTimer);
   content.replaceChildren();
   if (modal.open) modal.close();
@@ -228,6 +230,7 @@ function button(label, handler, id, cls = "secondary") {
   return node;
 }
 function show(title, ...nodes) {
+  stopMotion();
   if (session?.closed) return;
   text("dialog-title", title);
   modal.classList.toggle("wide", title === t("История раундов") || title === t("Отчёт за день"));
@@ -329,6 +332,165 @@ function featureDeck() {
   $("#feature-guide").disabled = false;
   $("#feature-guide").onclick = () => rules(root.dataset.theme, true);
 }
+const motionText = {
+  ru: [
+    "Скорость показа",
+    "Без анимации",
+    "Сразу к результату",
+    "Повторить показ без ставки",
+    "Открываем результат…",
+    "Повтор без ставки",
+  ],
+  en: [
+    "Animation speed",
+    "Motion off",
+    "Show result now",
+    "Replay without a bet",
+    "Revealing result…",
+    "Replay · no bet",
+  ],
+  es: [
+    "Velocidad de animación",
+    "Sin animación",
+    "Ver resultado ahora",
+    "Repetir sin apostar",
+    "Mostrando resultado…",
+    "Repetición sin apuesta",
+  ],
+  de: [
+    "Animationstempo",
+    "Ohne Animation",
+    "Ergebnis sofort zeigen",
+    "Ohne Einsatz wiederholen",
+    "Ergebnis wird gezeigt…",
+    "Wiederholung ohne Einsatz",
+  ],
+  fr: [
+    "Vitesse d’animation",
+    "Sans animation",
+    "Voir le résultat",
+    "Revoir sans miser",
+    "Affichage du résultat…",
+    "Rediffusion sans mise",
+  ],
+  it: [
+    "Velocità animazione",
+    "Senza animazione",
+    "Mostra subito il risultato",
+    "Rivedi senza puntare",
+    "Risultato in arrivo…",
+    "Replay senza puntata",
+  ],
+  pt: [
+    "Velocidade da animação",
+    "Sem animação",
+    "Ver resultado agora",
+    "Rever sem apostar",
+    "Mostrando resultado…",
+    "Repetição sem aposta",
+  ],
+  zh: ["动画速度", "关闭动画", "立即显示结果", "重播，不扣积分", "正在显示结果…", "重播 · 不扣积分"],
+};
+const [pace, still, skip, replay, revealing, repeating] = motionText[lang];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const speedKey = "feltwing.motion.speed";
+let speed = 1;
+function readSpeed() {
+  try {
+    const saved = localStorage.getItem(speedKey);
+    speed = saved === "0" || saved === "2" ? Number(saved) : 1;
+  } catch {
+    /* Keep the in-memory preference in private windows. */
+  }
+}
+readSpeed();
+const mode = $("#motion-mode");
+const replayButton = $("#motion-replay");
+let presentation = null;
+function motionControls() {
+  mode.hidden = reduced.matches;
+  const label = speed ? `${pace} · ${speed}×` : `${pace} · ${still}`;
+  if (mode.dataset.speed !== String(speed)) {
+    mode.title = label;
+    mode.setAttribute("aria-label", label);
+    mode.dataset.speed = String(speed);
+    mode.replaceChildren(...(speed ? [icon("pace"), `${speed}×`] : [icon("still")]));
+  }
+  replayButton.hidden =
+    reduced.matches || !speed || last?.game !== game || !!pending || account.paused > now();
+  const action = presentation ? skip : replay;
+  if (replayButton.title !== action) {
+    replayButton.title = action;
+    replayButton.setAttribute("aria-label", action);
+    replayButton.replaceChildren(icon(presentation ? "skip" : "replay"));
+  }
+  replayButton.disabled = busy && !presentation;
+}
+function stopMotion() {
+  presentation?.finish();
+}
+function present(isReplay, previous) {
+  if (
+    !speed ||
+    reduced.matches ||
+    last?.game !== game ||
+    document.hidden ||
+    modal.open ||
+    $("#player").hidden ||
+    session?.closed ||
+    account.paused > now() ||
+    presentation
+  )
+    return;
+  const board = $("#art .game-piece");
+  if (!board) return;
+  const current = { isReplay };
+  presentation = current;
+  current.finish = animateRound(
+    board,
+    game,
+    last,
+    speed,
+    () => {
+      presentation = null;
+      if (!session?.closed) {
+        status();
+        if (!isReplay) restoreKeyboard($("#play"));
+      }
+    },
+    previous,
+  );
+  status();
+}
+replayButton.onclick = () => {
+  if (presentation) stopMotion();
+  else if (!pending && !busy) present(true);
+};
+mode.onclick = () => {
+  speed = speed === 1 ? 2 : speed === 2 ? 0 : 1;
+  try {
+    localStorage.setItem(speedKey, String(speed));
+  } catch {
+    /* Per-tab setting. */
+  }
+  stopMotion();
+  motionControls();
+};
+reduced.addEventListener("change", () => {
+  stopMotion();
+  motionControls();
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === speedKey || event.key === null) {
+    readSpeed();
+    stopMotion();
+    motionControls();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopMotion();
+});
+window.addEventListener("pagehide", stopMotion);
 function status() {
   if (!account || account.role === "auditor") return;
   if (pending && !busy && $("#alert").hidden) offerRetry();
@@ -348,10 +510,19 @@ function status() {
           ? t("Ставка превышает остаток дневного лимита")
           : "";
   const result = last?.game === game ? `${description(last)}  ·  ${delta(last)}` : games[game][3];
-  text("status", block || (pending && !busy ? t("Результат не получен. Повторите запрос.") : result));
-  $("#play").disabled = Boolean(block || busy || pending);
+  const shown = presentation ? (presentation.isReplay ? repeating : revealing) : result;
+  const message = pending && !busy ? t("Результат не получен. Повторите запрос.") : shown;
+  // Keep the settled result readable when the NEXT stake would cross a limit.
+  const notice = $("#play-block");
+  const pausedNow = !pauseNotice.hidden;
+  const displayed = pausedNow ? block : message;
+  notice.hidden = !block || pausedNow;
+  if (notice.textContent !== block) notice.textContent = block;
+  if ($("#status").textContent !== displayed) text("status", displayed);
+  motionControls();
+  $("#play").disabled = Boolean(block || busy || pending || presentation);
   text("play", busy ? t("Подождите…") : games[game][2]);
-  for (const b of document.querySelectorAll(".choices button")) b.disabled = busy || !!pending;
+  for (const b of document.querySelectorAll(".choices button")) b.disabled = busy || !!pending || !!presentation;
 }
 let lobbyScroll = 0;
 window.history.scrollRestoration = "manual";
@@ -363,6 +534,7 @@ window.addEventListener(
   { passive: true },
 );
 function navigate(event) {
+  stopMotion();
   if (session?.closed) return;
   const id = location.hash.slice(1);
   const invalid = account?.catalog && !Object.hasOwn(account.catalog, id);
@@ -397,6 +569,7 @@ function navigate(event) {
 }
 window.addEventListener("hashchange", navigate);
 function render() {
+  stopMotion();
   const { role, balance, recent, catalog, stakes } = account;
   const auditor = role === "auditor";
   $("#auditor").hidden = !auditor;
@@ -536,7 +709,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js");
+  const { offlinePost } = await import("./offline.js?v=31e8f8fc124a866d");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -646,7 +819,7 @@ async function run(work, retry) {
   }
 }
 function play() {
-  if (busy) return;
+  if (busy || presentation) return;
   const body = pending ?? { game, choice, stake, request: crypto.randomUUID() };
   const submit = () =>
     run(async () => {
@@ -661,7 +834,9 @@ function play() {
         throw error;
       });
       remember(null);
+      const previous = last?.game === game ? last.result : null;
       update(result);
+      if (result.round && result.round.game === body.game && body.game === game) present(false, previous);
     }).then(() => {
       if (!session?.closed) restoreKeyboard($("#play"));
     });
@@ -1203,6 +1378,12 @@ function showTiles() {
 for (const node of document.querySelectorAll(".filters input,.filters select")) node.oninput = showTiles;
 document.addEventListener("keydown", (event) => {
   if (session?.closed) return;
+  // A held key can follow focus from confirmation back to a newly enabled play button.
+  if (event.repeat && event.key === "Enter" &&
+      event.target.matches?.("#play,#accept,#retry,#motion-mode,#motion-replay")) {
+    event.preventDefault();
+    return;
+  }
   if (modal.open || $("#lobby").hidden || !showcase.hidden() || event.isComposing || event.ctrlKey || event.metaKey || event.altKey)
     return;
   const search = $("#search");

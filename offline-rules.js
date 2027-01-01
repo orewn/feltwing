@@ -1,4 +1,4 @@
-import { catalog, rows, stakes, tokens } from "./offline-data.js";
+import { catalog, rows, stakes, tokens } from "./offline-data.js?v=31e8f8fc124a866d";
 
 export { catalog, stakes };
 
