@@ -1285,3 +1285,46 @@ dialog::backdrop {
   #home-grid .studio-demo-badge { padding: 2px 5px; right: 5px; top: 6px; }
   #home-studios #install { font-size: 13px; }
 }
+
+.demo-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+#home-studios .demo-shelf button, #preview-practice, #showcase-playable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--brass-edge);
+  border-radius: 8px;
+  color: var(--gold);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#home-studios .demo-shelf button { flex: 1 1 210px; }
+#home-studios .demo-shelf :where(.icon) { width: 20px; height: 20px; flex: none; }
+.demo-shelf small, #preview-practice small { font-size: 14px; color: var(--muted); font-weight: 500; }
+#home-practice, #preview-practice { background: #163430; border-color: #3e7467; color: #d3f7e9; }
+#preview-practice { width: 100%; justify-content: space-between; text-align: start; }
+#lobby .studio-demo-badge.direct-play, #showcase-playable[aria-pressed="true"] {
+  background: var(--gold);
+  color: #1d261f;
+}
+#showcase-playable[aria-pressed="true"] .studio-number { color: inherit; }
+@media (hover:hover) {
+  .demo-shelf button:hover, #preview-practice:hover, #showcase-playable:hover { border-color: var(--gold); }
+}
+@media (max-width: 520px) {
+  .demo-shelf { gap: 6px; }
+  #home-studios .demo-shelf button { padding: 6px; font-size: 14px; gap: 4px 8px; }
+  .demo-shelf small { font-size: 13px; }
+  #showcase-playable { flex: 1 1 auto; }
+}

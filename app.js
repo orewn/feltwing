@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=d6bce225899ff72f";
-import { mountLanguageMenu } from "./language-menu.js?v=d6bce225899ff72f";
-import { mountShowcase } from "./showcase.js?v=d6bce225899ff72f";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=d6bce225899ff72f";
-import { animateRound } from "./round-motion.js?v=d6bce225899ff72f";
-import { instructions, outcomes } from "./outcomes.js?v=d6bce225899ff72f";
-import { watchViewport } from "./viewport.js?v=d6bce225899ff72f";
-import { watchSession } from "./session.js?v=d6bce225899ff72f";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=d6bce225899ff72f";
+import { languages, locale, lang, t, describe } from "./labels.js?v=d4fde17d212482c9";
+import { mountLanguageMenu } from "./language-menu.js?v=d4fde17d212482c9";
+import { mountShowcase } from "./showcase.js?v=d4fde17d212482c9";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=d4fde17d212482c9";
+import { animateRound } from "./round-motion.js?v=d4fde17d212482c9";
+import { instructions, outcomes } from "./outcomes.js?v=d4fde17d212482c9";
+import { watchViewport } from "./viewport.js?v=d4fde17d212482c9";
+import { watchSession } from "./session.js?v=d4fde17d212482c9";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=d4fde17d212482c9";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -555,7 +555,7 @@ function navigate(event) {
   if (session?.closed) return;
   const id = location.hash.slice(1);
   const invalid = account?.catalog && !Object.hasOwn(account.catalog, id);
-  const previews = id === "showcase" && account?.role !== "auditor";
+  const previews = (id === "showcase" || id === "demos") && account?.role !== "auditor";
   const lobby = (id === "lobby" || previews || invalid) && account?.role !== "auditor";
   if (lobby && !previews && id !== "lobby") window.history.replaceState(null, "", "#lobby");
   if ((!lobby || previews) && !$("#lobby").hidden && showcase.hidden()) {
@@ -590,7 +590,7 @@ function render() {
   const { role, balance, recent, catalog, stakes } = account;
   const auditor = role === "auditor";
   $("#auditor").hidden = !auditor;
-  const inLobby = location.hash === "#lobby" || location.hash === "#showcase";
+  const inLobby = ["#lobby", "#showcase", "#demos"].includes(location.hash);
   $("#player").hidden = auditor || inLobby;
   $("#lobby").hidden = auditor || !inLobby;
   $("nav").hidden = auditor;
@@ -726,7 +726,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=d6bce225899ff72f");
+  const { offlinePost } = await import("./offline.js?v=d4fde17d212482c9");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -1457,6 +1457,7 @@ let guestLoaded;
 const guestReady = new Promise(resolve => { guestLoaded = resolve; });
 const showcase = mountShowcase({
   guestReady,
+  localTitle: (id) => account?.catalog?.[id]?.title,
   lang, locale, show, showTiles, retryText: t("Повторить"),
   mayVisit: () => account && account.role !== "auditor" && !session?.closed &&
     account.paused <= now() && account.spent < account.cap,

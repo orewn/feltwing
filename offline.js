@@ -1,4 +1,4 @@
-import { calculate, catalog, draw, stakes } from "./offline-rules.js?v=d6bce225899ff72f";
+import { calculate, catalog, draw, stakes } from "./offline-rules.js?v=d4fde17d212482c9";
 
 const fields = {
   start: [],
