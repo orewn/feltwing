@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=22561942daa7e800";
+import { el, icon } from "./art.js?v=d6bce225899ff72f";
 
-import { studioPage } from "./studio-pages.js?v=22561942daa7e800";
+import { studioPage } from "./studio-pages.js?v=d6bce225899ff72f";
 
 const sessionLabels = {
   ru: ["Проверяем доступ…", "Открыть демо", "Ссылка действует один раз.", "Демо сейчас недоступно. Закройте окно и попробуйте позже.", "Срок ссылки истёк.", "Ссылка использована."],
@@ -638,18 +638,20 @@ export function mountShowcase({ guestReady, lang, locale, show, mayVisit, reques
     } else location.hash = "showcase";
   }
   const [checking, openDemo, once, denied, expired, used] = sessionLabels[lang];
-  let origins = {};
+  // Only the public, unmanaged catalogue can offer links to studio websites.
+  let origins = null;
+  const destinationFor = id => origins === null ? undefined : origins[id] ?? null;
   function visit(item) {
-    const origin = origins[item.id];
+    const origin = destinationFor(item.id);
     const box = element("div", "studio-exit");
-    const allowed = () => mayVisit() && navigator.onLine && origins[item.id] === origin && item.page;
+    const allowed = () => mayVisit() && navigator.onLine && destinationFor(item.id) === origin && item.page;
     if (!allowed()) {
       show(item.title, blocked);
       return;
     }
     const destination = el("div", "studio-destination");
     destination.append(icon("globe"), el("strong", "", item.page.hostname), el("span", "", item.provider));
-    const link = element("a", "studio-confirm", `${origin ? openDemo : confirm} ↗`);
+    const link = element("a", "studio-confirm", `${origin ? openDemo : confirm}\u00a0↗`);
     link.className = "primary";
     link.target = "_blank";
     link.rel = "noopener noreferrer nofollow";
@@ -716,7 +718,7 @@ export function mountShowcase({ guestReady, lang, locale, show, mayVisit, reques
     box.append(
       picture(item),
       el("strong", "", `${item.provider} · ${kinds[item.category]}`),
-      el("p", "", origins[item.id] === null ? denied : origins[item.id] ? once : item.page ? availableText : notice),
+      el("p", "", destinationFor(item.id) === null ? denied : destinationFor(item.id) ? once : item.page ? availableText : notice),
     );
     if (item.page) {
       const button = action("preview-demo", `${demosText} ↗`, () => visit(item));
@@ -938,7 +940,7 @@ export function mountShowcase({ guestReady, lang, locale, show, mayVisit, reques
       ...r,
       listing: browser ? studioPage(r) : null,
       get page() {
-        const origin = origins[r.id];
+        const origin = destinationFor(r.id);
         return origin === undefined ? this.listing : origin && new URL(origin);
       },
       search: fold(`${r.title} ${r.provider}`),
@@ -989,7 +991,7 @@ export function mountShowcase({ guestReady, lang, locale, show, mayVisit, reques
     clear(pending?.kind, pending?.studio, pending?.term);
     pending = null;
   }
-  import("./showcase-data.js?v=22561942daa7e800")
+  import("./showcase-data.js?v=d6bce225899ff72f")
     .then(({ default: data }) => guestReady.then(() => prepare(data)))
     .catch(() => {
       summary.textContent = error;
@@ -1013,8 +1015,11 @@ export function mountShowcase({ guestReady, lang, locale, show, mayVisit, reques
     demos.replaceChildren(demosText, el("span", "studio-number", format(count)));
     if (!count) demos.setAttribute("aria-pressed", "false");
   }
-  function setOrigins(next = {}) {
-    const changed = new Set([...Object.keys(origins), ...Object.keys(next)].filter(id => origins[id] !== next[id]));
+  function setOrigins(next = null) {
+    if (origins === next) return;
+    const changed = (origins === null) !== (next === null)
+      ? new Set(rows.map(r => r.id))
+      : new Set([...Object.keys(origins), ...Object.keys(next)].filter(id => origins[id] !== next[id]));
     origins = next;
     if (!prepared || !changed.size) return;
     updateCount();

@@ -1,5 +1,5 @@
-import { lang, locale, t } from "./labels.js?v=22561942daa7e800";
-import { el } from "./art.js?v=22561942daa7e800";
+import { lang, locale, t } from "./labels.js?v=d6bce225899ff72f";
+import { el } from "./art.js?v=d6bce225899ff72f";
 
 export const standalone = true;
 const copy = {
@@ -94,7 +94,7 @@ const copy = {
 };
 // The Pages build supplies its local guest labels and offline controls here.
 const browserText = {"ru": ["Гость в этом браузере. Вход и синхронизация с ПК недоступны.", "Баланс, лимиты и история хранятся в браузере. Очистка данных сайта удалит их."], "en": ["You’re playing as a guest in this browser. There’s no sign-in or PC sync.", "Your balance, limits and history stay in this browser. Clearing site data deletes them."], "es": ["Juegas como invitado en este navegador, sin inicio de sesión ni sincronización con el PC.", "El saldo, los límites y el historial se guardan en el navegador. Si borras los datos del sitio, los perderás."], "de": ["Du spielst als Gast in diesem Browser. Es gibt keine Anmeldung oder PC-Synchronisierung.", "Guthaben, Limits und Verlauf bleiben in diesem Browser. Wenn du die Websitedaten löschst, gehen sie verloren."], "fr": ["Vous jouez en tant qu’invité dans ce navigateur, sans compte ni synchronisation avec un PC.", "Le solde, les limites et l’historique restent dans ce navigateur. Effacer les données du site les supprime."], "pt": ["Você joga como visitante neste navegador, sem login nem sincronização com o PC.", "Saldo, limites e histórico ficam neste navegador. Limpar os dados do site apaga essas informações."], "it": ["Giochi come ospite in questo browser, senza accesso o sincronizzazione con il PC.", "Saldo, limiti e cronologia restano in questo browser. Se cancelli i dati del sito, li perderai."], "zh": ["你正在此浏览器中以访客身份游玩。无法登录或与电脑同步。", "余额、限额和历史记录保存在此浏览器中。清除网站数据会将其删除。"]}[lang];
-import {cacheControls} from "./pages-cache.js?v=22561942daa7e800";
+import {cacheControls} from "./pages-cache.js?v=d6bce225899ff72f";
 const [installLabel, download, device, reset, apkSaved, requirements, pairing, network, apkGuest] = copy[lang];
 export { download, device, reset };
 export const [guest, saved] = browserText ?? [apkGuest, apkSaved];

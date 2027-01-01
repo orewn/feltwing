@@ -1,4 +1,4 @@
-import { at, die, circle, cream, ink, ivory, path, pipLayout, ruby, svg } from "./art.js?v=22561942daa7e800";
+import { at, die, circle, cream, ink, ivory, path, pipLayout, ruby, svg } from "./art.js?v=d6bce225899ff72f";
 
 // A die moves as a rigid cube. Orient the die from its confirmed top face;
 // opposite faces sum to seven and the handedness never changes.

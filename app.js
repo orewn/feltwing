@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=22561942daa7e800";
-import { mountLanguageMenu } from "./language-menu.js?v=22561942daa7e800";
-import { mountShowcase } from "./showcase.js?v=22561942daa7e800";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=22561942daa7e800";
-import { animateRound } from "./round-motion.js?v=22561942daa7e800";
-import { instructions, outcomes } from "./outcomes.js?v=22561942daa7e800";
-import { watchViewport } from "./viewport.js?v=22561942daa7e800";
-import { watchSession } from "./session.js?v=22561942daa7e800";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=22561942daa7e800";
+import { languages, locale, lang, t, describe } from "./labels.js?v=d6bce225899ff72f";
+import { mountLanguageMenu } from "./language-menu.js?v=d6bce225899ff72f";
+import { mountShowcase } from "./showcase.js?v=d6bce225899ff72f";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=d6bce225899ff72f";
+import { animateRound } from "./round-motion.js?v=d6bce225899ff72f";
+import { instructions, outcomes } from "./outcomes.js?v=d6bce225899ff72f";
+import { watchViewport } from "./viewport.js?v=d6bce225899ff72f";
+import { watchSession } from "./session.js?v=d6bce225899ff72f";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=d6bce225899ff72f";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -726,7 +726,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=22561942daa7e800");
+  const { offlinePost } = await import("./offline.js?v=d6bce225899ff72f");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -742,6 +742,7 @@ function update(a) {
     a.stakes = account.stakes;
   }
   account = a;
+
   guestLoaded();
   offset = a.now - Date.now();
   if (first && a.catalog) recover();
@@ -1451,6 +1452,7 @@ $("#favorites").onclick = () => {
   b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
   showTiles();
 };
+// A deep link can finish loading the catalogue before session or device storage.
 let guestLoaded;
 const guestReady = new Promise(resolve => { guestLoaded = resolve; });
 const showcase = mountShowcase({
