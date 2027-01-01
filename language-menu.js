@@ -7,6 +7,12 @@ function svgNode(name, attrs) {
   return node;
 }
 
+function selectChevron() {
+  const arrow = svgNode("svg", { class: "fw-select-chevron", viewBox: "0 0 24 24", "aria-hidden": "true" });
+  arrow.append(svgNode("path", { d: "M6 9l6 6 6-6" }));
+  return arrow;
+}
+
 function flag(language) {
   const country = countries[language];
   const [width, height] = { GB: [40, 20], DE: [35, 21], BR: [20, 14] }[country] ?? [30, 20];
@@ -184,8 +190,220 @@ export function mountLanguageMenu() {
   select.addEventListener("change", sync);
   sync();
   menu.append(...items);
-  picker.append(trigger, menu);
+  picker.append(trigger, selectChevron(), menu);
   picker.classList.add("has-language-menu");
   select.tabIndex = -1;
   select.setAttribute("aria-hidden", "true");
 }
+
+// Native controls stay in the form and remain the single source of truth. The
+// floating list only exists while choosing, so resets and scripted changes work.
+function mountSelectMenus() {
+  if (!document.body || !getComputedStyle(document.body).getPropertyValue("--fw-select-ready")) return;
+  const selector = "select:not(#language):not([multiple])";
+  let opened;
+  const prepare = (select) => {
+    if (select.size > 1 || select.parentElement.classList.contains("fw-select")) return;
+    const container = document.createElement("span");
+    container.className = "fw-select";
+    select.before(container);
+    container.append(select, selectChevron());
+    select.setAttribute("aria-expanded", "false");
+  };
+  document.querySelectorAll(selector).forEach(prepare);
+  // The sort control moves between rows at the desktop breakpoint.
+  new MutationObserver((records) => {
+    for (const { target, addedNodes } of records) {
+      if (target.tagName === "SELECT") {
+        if (opened?.select === target) opened.close(true);
+        continue;
+      }
+      if (target.classList?.contains("fw-select") && !target.querySelector("select")) target.remove();
+      for (const node of addedNodes) {
+        if (node.nodeType !== 1 || !node.isConnected || node.tagName === "OPTION") continue;
+        if (node.matches(selector)) prepare(node);
+        else if (node.childElementCount) node.querySelectorAll(selector).forEach(prepare);
+      }
+    }
+    if (opened && (!opened.select.isConnected || opened.select.closest("[hidden]"))) opened.close();
+  }).observe(document.body, { subtree: true, childList: true });
+
+  function control(node) {
+    return node.matches?.(".fw-select > select:enabled") && node.length && !matchMedia("(forced-colors: active)").matches;
+  }
+  document.addEventListener("mousedown", (event) => {
+    if (event.button === 0 && control(event.target)) event.preventDefault();
+  });
+  document.addEventListener("click", (event) => {
+    if (!control(event.target)) return;
+    event.preventDefault();
+    if (opened?.select === event.target) opened.close(true);
+    else open(event.target, event.detail === 0);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!control(event.target) || event.isComposing || event.metaKey || event.ctrlKey) return;
+    if (!["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+    event.preventDefault();
+    if (!event.repeat) open(event.target, true);
+  });
+
+  function open(select, keyboard) {
+    opened?.close();
+    const lang = document.documentElement.lang.split("-")[0];
+    const [find, none] = {
+      ru: ["Поиск", "Ничего не найдено"], es: ["Buscar", "Sin resultados"],
+      de: ["Suchen", "Keine Treffer"], fr: ["Rechercher", "Aucun résultat"],
+      it: ["Cerca", "Nessun risultato"], pt: ["Pesquisar", "Nenhum resultado"],
+      zh: ["搜索", "没有结果"],
+    }[lang] ?? ["Search", "No results"];
+    const label = select.getAttribute("aria-label") || select.labels?.[0]?.firstChild?.textContent || find;
+    const popup = document.createElement("div");
+    popup.className = "fw-select-popup";
+    const list = document.createElement("div");
+    list.id = "fw-select-list";
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", label);
+    list.tabIndex = -1;
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    const search = document.createElement("input");
+    search.type = "search";
+    search.className = "fw-select-search";
+    search.setAttribute("role", "combobox");
+    search.setAttribute("aria-label", label);
+    search.setAttribute("aria-autocomplete", "list");
+    search.setAttribute("aria-expanded", "true");
+    search.setAttribute("aria-controls", list.id);
+    search.placeholder = find;
+    search.autocomplete = "off";
+    search.spellcheck = false;
+    search.tabIndex = -1;
+    const searchable = select.length > 9;
+    if (searchable) popup.append(search);
+    popup.append(list, status);
+    const host = select.closest("dialog") || document.body;
+    if (popup.showPopover) popup.popover = "manual";
+    host.append(popup);
+    popup.showPopover?.();
+    select.setAttribute("aria-expanded", "true");
+    select.setAttribute("aria-controls", list.id);
+    const controller = new AbortController();
+    const watch = (node, name, action, capture = false) =>
+      node.addEventListener(name, action, { signal: controller.signal, capture });
+    function close(restore = false) {
+      controller.abort();
+      opened = undefined;
+      popup.remove();
+      select.setAttribute("aria-expanded", "false");
+      select.removeAttribute("aria-controls");
+      if (restore && select.isConnected) select.focus({ preventScroll: true });
+    }
+    opened = { select, close };
+
+    function position() {
+      const view = window.visualViewport;
+      const left = view?.offsetLeft || 0;
+      const top = view?.offsetTop || 0;
+      const width = view?.width || innerWidth;
+      const height = view?.height || innerHeight;
+      const box = select.getBoundingClientRect();
+      if (!box.width || !box.height) return close();
+      const below = top + height - box.bottom - 14;
+      const above = box.top - top - 14;
+      const up = below < 235 && above > below;
+      const h = Math.min(358, height - 16, Math.max(180, up ? above : below));
+      const w = Math.min(width - 16, Math.max(box.width, select.id === "showcase-page" ? 162 : 252));
+      popup.style.width = `${w}px`;
+      popup.style.maxHeight = `${h}px`;
+      popup.style.left = `${Math.max(left + 8, Math.min(box.left, left + width - w - 8))}px`;
+      const y = up ? box.top - popup.offsetHeight - 6 : box.bottom + 6;
+      popup.style.top = `${Math.max(top + 8, Math.min(y, top + height - popup.offsetHeight - 8))}px`;
+    }
+    let matches = [];
+    let active;
+    function highlight(index) {
+      active?.classList.remove("fw-select-active");
+      active = list.children[index];
+      for (const node of [search, list]) {
+        if (active && document.activeElement === node) node.setAttribute("aria-activedescendant", active.id);
+        else node.removeAttribute("aria-activedescendant");
+      }
+      if (!active) return;
+      active.classList.add("fw-select-active");
+      const top = active.offsetTop;
+      const end = top + active.offsetHeight;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (end > list.scrollTop + list.clientHeight) list.scrollTop = end - list.clientHeight;
+    }
+    function choose(index) {
+      const option = matches[index];
+      if (!option || !select.contains(option) || option.matches(":disabled") || select.disabled) return;
+      close(true);
+      if (option.selected) return;
+      select.selectedIndex = option.index;
+      for (const name of ["input", "change"]) select.dispatchEvent(new Event(name, { bubbles: true }));
+    }
+    function filter() {
+      const term = search.value.trim().toLowerCase();
+      matches = Array.from(select.options).filter((option) =>
+        !option.hidden && !option.matches(":disabled") && option.label.toLowerCase().includes(term));
+      list.replaceChildren(...matches.map((option, i) => {
+        const row = document.createElement("div");
+        row.id = `fw-select-option-${i}`;
+        row.dataset.index = String(i);
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(option.selected));
+        row.textContent = option.label;
+        return row;
+      }));
+      status.textContent = matches.length ? "" : none;
+      position();
+      highlight(Math.max(0, matches.findIndex((option) => term ? option.label.toLowerCase() === term : option.selected)));
+    }
+    search.oninput = filter;
+    search.onfocus = () => highlight(Number(active?.dataset.index || 0));
+    list.onmousedown = (event) => event.preventDefault();
+    list.onclick = (event) => {
+      const option = event.target.closest("[role=option]");
+      if (option) choose(Number(option.dataset.index));
+    };
+    popup.onkeydown = (event) => {
+      if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      const { key } = event;
+      const i = Number(active?.dataset.index || 0);
+      if (key === "Tab") return close(true);
+      const move = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: matches.length - 1 };
+      if (key === "Escape") close(true);
+      else if (key === "Enter" || (key === " " && event.target === list)) choose(i);
+      else if (Object.hasOwn(move, key) && !(event.target === search && ["Home", "End"].includes(key))) {
+        highlight(Math.max(0, Math.min(matches.length - 1, move[key])));
+      } else if (key.length === 1 && event.target === list && !searchable) {
+        const next = matches.slice(i + 1).concat(matches.slice(0, i + 1))
+          .find((o) => o.label.toLowerCase().startsWith(key.toLowerCase()));
+        if (next) highlight(matches.indexOf(next));
+      } else return;
+      event.stopPropagation();
+      event.preventDefault();
+    };
+    function outside(event) {
+      if (event.target !== select && !popup.contains(event.target)) close();
+    }
+    watch(document, "pointerdown", outside, true);
+    watch(document, "focusin", outside);
+    watch(select, "change", () => close());
+    watch(window, "resize", position);
+    watch(window, "hashchange", () => close());
+    watch(document, "scroll", (event) => {
+      if (!popup.contains(event.target)) position();
+    }, true);
+    if (host !== document.body) watch(host, "close", () => close());
+    if (window.visualViewport) {
+      watch(visualViewport, "resize", position);
+      watch(visualViewport, "scroll", position);
+    }
+    (searchable && (keyboard || !matchMedia("(pointer: coarse)").matches) ? search : list)
+      .focus({ preventScroll: true });
+    filter();
+  }
+}
+mountSelectMenus();

@@ -2138,9 +2138,6 @@ dialog:has(.chances) {
   .wallet .icon {
     display: none;
   }
-  #install .icon {
-    display: none;
-  }
   #lobby h1 {
     font-size: 19px;
   }
@@ -2316,4 +2313,156 @@ dialog:has(.chances) {
 }
 .app-info .app-identity img {
   border-radius: 10px;
+}
+
+/* Profile ledger. The text retains the exact totals if a limit has been lowered. */
+.account-overview {
+  --line: #345149;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.account-amount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+}
+#account-summary .account-amount .icon {
+  width: 27px;
+  height: 27px;
+}
+#account-balance {
+  font-size: clamp(1.625rem, 8vw, 2.25rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+#account-summary .account-amount span {
+  max-width: 11em;
+  margin-inline-start: auto;
+  text-align: right;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.25;
+}
+.account-usage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(49%);
+  gap: 5px 10px;
+  align-items: baseline;
+  margin: 0;
+  font-size: .9rem;
+}
+.account-usage dt {
+  color: var(--muted);
+}
+.account-usage dd {
+  text-align: right;
+  margin: 0;
+  font-weight: 600;
+}
+.account-meter {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  appearance: none;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.account-meter::-webkit-meter-bar {
+  background: var(--line);
+  border: 0;
+}
+.account-meter::-webkit-meter-optimum-value {
+  background: var(--gold);
+}
+.account-meter::-moz-meter-bar {
+  background: var(--gold);
+}
+.account-break {
+  color: var(--gold);
+}
+.account-controls {
+  border-bottom: 1px solid var(--line);
+}
+.account-link {
+  width: 100%;
+  min-height: 46px;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+  font-weight: 600;
+  padding-block: 9px;
+}
+#account-summary .account-link .icon,
+.account-exit {
+  color: var(--gold);
+}
+.account-link small {
+  font-size: .825rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.account-link small:not([hidden]) {
+  display: block;
+  margin-top: 2px;
+}
+#account-net {
+  margin-inline-start: auto;
+  text-align: right;
+}
+.account-link + .account-link {
+  border-top: 1px solid var(--line);
+}
+.account-link::after {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  margin-inline: auto 5px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.account-link:has(strong:not([hidden]))::after {
+  margin-inline-start: 0;
+}
+.account-actions,
+.account-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.account-actions {
+  align-items: stretch;
+}
+#content .account-actions > :is(#signup, #login) {
+  flex: 1 1 10rem;
+  padding: 9px 8px;
+  text-wrap: balance;
+}
+@media (max-width: 550px) {
+  #content .account-actions > :is(#signup, #login) {
+    font-size: .90625rem;
+  }
+}
+.account-copy {
+  font-size: .9rem;
+  line-height: 1.45;
+}
+.account-foot .account-copy {
+  flex: 1 1 12rem;
+  font-size: .82rem;
+}
+.account-exit {
+  min-width: 44px;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .account-link:hover,
+  .account-exit:hover {
+    color: var(--accent);
+    background-color: #193630;
+  }
 }

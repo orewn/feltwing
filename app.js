@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=f3fce92ebab30b24";
-import { mountLanguageMenu } from "./language-menu.js?v=f3fce92ebab30b24";
-import { mountShowcase } from "./showcase.js?v=f3fce92ebab30b24";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=f3fce92ebab30b24";
-import { animateRound } from "./round-motion.js?v=f3fce92ebab30b24";
-import { instructions, outcomes } from "./outcomes.js?v=f3fce92ebab30b24";
-import { watchViewport } from "./viewport.js?v=f3fce92ebab30b24";
-import { watchSession } from "./session.js?v=f3fce92ebab30b24";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=f3fce92ebab30b24";
+import { languages, locale, lang, t, describe } from "./labels.js?v=faf96af5c7c752bc";
+import { mountLanguageMenu } from "./language-menu.js?v=faf96af5c7c752bc";
+import { mountShowcase } from "./showcase.js?v=faf96af5c7c752bc";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=faf96af5c7c752bc";
+import { animateRound } from "./round-motion.js?v=faf96af5c7c752bc";
+import { instructions, outcomes } from "./outcomes.js?v=faf96af5c7c752bc";
+import { watchViewport } from "./viewport.js?v=faf96af5c7c752bc";
+import { watchSession } from "./session.js?v=faf96af5c7c752bc";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=faf96af5c7c752bc";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -514,6 +514,7 @@ function status() {
   const { balance, paused, cap, spent } = account;
   const pauseNotice = $("#pause-banner");
   pauseNotice.hidden = paused <= now();
+  if ($("#account-break")) $("#account-break").hidden = pauseNotice.hidden;
   if (!pauseNotice.hidden) {
     const message = t("Пауза до {0}", date(paused));
     if (pauseNotice.textContent !== message) pauseNotice.textContent = message;
@@ -605,6 +606,7 @@ function render() {
   text("balance", number(balance));
   text("unit", credits(balance).split(" ").at(-1));
   if ($("#daily-usage")) text("daily-usage",usage());
+  if ($("#account-summary")) refreshAccount();
   if (!$("#lobby").hidden) return status();
   const pattern = $(".felt .etch");
   if (!pattern.firstChild) etch(pattern);
@@ -726,7 +728,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=f3fce92ebab30b24");
+  const { offlinePost } = await import("./offline.js?v=faf96af5c7c752bc");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -1196,12 +1198,69 @@ function limits() {
   );
 }
 $("#limits").onclick = limits;
-function profile() {
-  show(device, guest, saved,
-    button(t("Вся история"), () => history(), "device-history", "primary"),
-    button(t("Лимиты и пауза"), limits, "device-limits"));
+function refreshAccount() {
+  const { balance, spent, cap, paused, recent, catalog } = account;
+  text("account-balance", number(balance));
+  text("account-spent", `${number(spent)} / ${number(cap)}`);
+  text("account-left", credits(Math.max(0, cap - spent)));
+  const meter = $("#account-meter");
+  meter.max = cap;
+  // A player can lower their limit below what was already spent today.
+  meter.value = Math.min(spent, cap);
+  const pause = $("#account-break");
+  pause.hidden = paused <= now();
+  pause.textContent = pause.hidden ? "" : t("Пауза до {0}", date(paused));
+  const round = recent[0];
+  const latest = $("#account-latest");
+  latest.hidden = !round;
+  latest.textContent = round ? `${catalog[round.game].title} · ${t("Раунд")} №${number(round.id)}` : "";
+  const result = $("#account-net");
+  result.hidden = !round;
+  result.textContent = round ? delta(round) : "";
 }
-$("#profile").onclick = profile;
+function accountOverview(offline = false) {
+  const root = el("div", "account-overview");
+  root.id = "account-summary";
+  const balance = el("strong");
+  balance.id = "account-balance";
+  const amount = el("div", "account-amount");
+  amount.append(icon("coins"), balance, el("span", "", t("Виртуальные кредиты")));
+  const spending = details("account-usage", [
+    [t("Ставки сегодня"), "", "account-spent"],
+    [t("Остаток дневного лимита"), "", "account-left"],
+  ]);
+  spending.className = "account-usage";
+  const meter = el("meter", "account-meter");
+  meter.id = "account-meter";
+  meter.setAttribute("aria-hidden", "true");
+  const pause = el("strong", "account-break");
+  pause.id = "account-break";
+  pause.setAttribute("role", "status");
+  const controls = el("div", "account-controls");
+  function row(id, symbol, title, handler) {
+    const action = button("", handler, id, "account-link");
+    action.append(icon(symbol), el("span", "", title));
+    controls.append(action);
+    return action;
+  }
+  const past = row(offline ? "device-history" : "account-history", "history", t("Вся история"), () => history());
+  const latest = el("small");
+  latest.id = "account-latest";
+  const result = el("strong");
+  result.id = "account-net";
+  past.lastChild.append(latest);
+  past.append(result);
+  row("account-day", "grid", t("Отчёт за день"), () => dayReport());
+  row(offline ? "device-limits" : "account-limits", "pause", t("Лимиты и пауза"), limits);
+  root.append(amount, spending, meter, pause, controls);
+  return root;
+}
+function deviceProfile() {
+  show(device, accountOverview(true), el("p", "account-copy", guest), el("p", "account-copy", saved));
+  refreshAccount();
+}
+
+$("#profile").onclick = deviceProfile;
 function start() {
   run(async () => {
     const s = await post("start");

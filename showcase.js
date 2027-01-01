@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=f3fce92ebab30b24";
+import { el, icon } from "./art.js?v=faf96af5c7c752bc";
 
-import { studioPage, coverSize } from "./studio-pages.js?v=f3fce92ebab30b24";
+import { studioPage, coverSize } from "./studio-pages.js?v=faf96af5c7c752bc";
 
 // The catalogue distinguishes a studio page from an actual public demo URL.
 const playLabels = {
@@ -12,6 +12,17 @@ const playLabels = {
   pt: ["Jogar demo", "Sites dos estúdios", "Estúdio", "O jogo abre no site do estúdio com saldo de teste separado, conforme a região.", "Jogar no Feltwing", "Saldo de teste", "Catálogo", "Valem as regras do estúdio. Créditos Feltwing só funcionam nos nossos jogos."],
   it: ["Gioca alla demo", "Siti degli studi", "Studio", "Il gioco si apre sul sito dello studio con saldo di prova separato, ove disponibile.", "Gioca su Feltwing", "Saldo di prova", "Catalogo", "Si applicano le condizioni dello studio. I crediti Feltwing valgono solo nei nostri giochi."],
   zh: ["试玩游戏", "工作室网站", "工作室", "游戏在工作室网站打开，使用独立的试玩余额，具体取决于地区。", "在 Feltwing 上玩", "试玩余额", "目录", "适用各工作室的条款。Feltwing 积分仅用于本站游戏。"],
+};
+
+const studioInstructions = {
+  ru: "На сайте студии нажмите Play Demo. У игры свой тестовый баланс. Доступ зависит от региона.",
+  en: "Choose Play Demo on the studio site. The game uses separate test credits and may be unavailable in your region.",
+  de: "Auf der Studioseite „Play Demo“ wählen. Eigenes Testguthaben. Die Verfügbarkeit hängt von der Region ab.",
+  es: "Pulsa Play Demo en la web del estudio. El saldo de prueba es independiente. La disponibilidad varía según la región.",
+  fr: "Choisissez Play Demo sur le site du studio. Le solde de démo est distinct. La disponibilité dépend de votre région.",
+  pt: "Selecione Play Demo no site do estúdio. O saldo de teste é separado. A disponibilidade depende da região.",
+  it: "Seleziona Play Demo sul sito dello studio. Il saldo di prova è separato. La disponibilità varia in base alla zona.",
+  zh: "在工作室网站上选择 Play Demo。试玩余额单独计算，可用性取决于所在地区。",
 };
 
 const sessionLabels = {
@@ -396,6 +407,27 @@ function picture(item, eager = false) {
   }
   return frame;
 }
+function direction(kind) {
+  const graphic = svg("svg", {
+    class: `fw-arrow fw-${kind}`,
+    viewBox: "0 0 24 24",
+    "aria-hidden": "true",
+    focusable: "false",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "stroke-width": 1.9,
+  });
+  const d = kind === "exit"
+    ? "M5 19 19 5M8 5h11v11"
+    : kind === "play"
+    ? "M6 5.2Q6 3.6 7.6 4.4L20 11.3Q21 12 20 12.7L7.6 19.6Q6 20.4 6 18.8Z"
+    : "M3 12h17M13 5l7 7-7 7";
+  graphic.append(svg("path", { d }));
+  return graphic;
+}
+
 function element(tag, id, label) {
   const node = el(tag, "", label);
   node.id = id;
@@ -499,9 +531,10 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   heading.setAttribute("role", "heading");
   heading.setAttribute("aria-level", "1");
   heading.tabIndex = -1;
-  const close = action("showcase-close", `← ${back}`, () => {
+  const close = action("showcase-close", back, () => {
     location.hash = "lobby";
   });
+  close.prepend(direction("back"));
   const intro = el("div", "studio-intro");
   intro.append(heading, el("span", "studio-note", catalogueLabel), close);
   const filters = el("div", "studio-filters");
@@ -556,7 +589,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       ? rows.filter((r) => terms.every((term) => r.search.includes(term))).length
       : 0;
     searchMore.hidden = !count;
-    if (count) searchMore.textContent = `${findMore} · ${format(count)} →`;
+    if (count) searchMore.replaceChildren(`${findMore} ${format(count)}`, direction("forward"));
   }
   function arrange(visible, catalog, active) {
     const mode = localOrder.value;
@@ -601,8 +634,10 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   grid.className = "studio-grid";
   const empty = element("p", "showcase-empty", emptyText);
   const pager = el("div", "studio-pages");
-  const previous = action("showcase-prev", `← ${prevText}`, () => advance(-1));
-  const next = action("showcase-next", `${nextText} →`, () => advance(1));
+  const previous = action("showcase-prev", prevText, () => advance(-1));
+  const next = action("showcase-next", nextText, () => advance(1));
+  previous.prepend(direction("back"));
+  next.append(direction("forward"));
   const position = el("span");
   const jump = element("select", "showcase-page");
   jump.setAttribute("aria-label", pageText);
@@ -629,10 +664,14 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     button.setAttribute("aria-controls", selection.id);
   }
   const options = el("div", "home-options");
-  options.append(picker, full, prior, after);
+  const navigation = el("div", "home-navigation");
+  prior.append(direction("back"));
+  after.append(direction("forward"));
+  navigation.append(prior, after);
+  options.append(picker, full, navigation);
   options.hidden = true;
   const toolsRow = el("div", "home-heading");
-  toolsRow.append(caption, options, lobby.querySelector("#install"));
+  const install = lobby.querySelector("#install");
   const launchBar = el("div", "demo-shelf");
   const openDirect = action("home-demos", playDemo, () => { location.hash = "demos"; });
   openDirect.hidden = true;
@@ -643,7 +682,8 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     practice.append(icon("reels"), el("span","",localTitle("reels")),el("small","",testBalance));
     practice.hidden = false;
   });
-  launchBar.append(practice,openDirect);
+  toolsRow.append(caption, options, openDirect, install);
+  launchBar.append(practice);
   spotlight.append(toolsRow, el("span","home-policy", `21+ · ${lobby.querySelector(".feature-copy p").textContent}`), progress, selection, launchBar);
   const home = [
     lobby.querySelector(".heading"),
@@ -696,14 +736,16 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   function visit(item) {
     const origin = destinationFor(item.id);
     const box = element("div", "studio-exit");
-    const allowed = () => mayVisit() && navigator.onLine && destinationFor(item.id) === origin && item.page;
+    const allowed = () => mayVisit() && navigator.onLine && destinationFor(item.id) === origin && item.available;
     if (!allowed()) {
       show(item.title, blocked);
       return;
     }
+    const target = new URL(origin || item.listing.href);
     const destination = el("div", "studio-destination");
-    destination.append(icon("globe"), el("strong", "", item.page.hostname), el("span", "", item.provider));
-    const link = element("a", "studio-confirm", `${origin ? openDemo : confirm}\u00a0↗`);
+    destination.append(icon("globe"), el("strong", "", target.hostname), el("span", "", item.provider));
+    const link = element("a", "studio-confirm", origin ? openDemo : confirm);
+    link.append(direction("exit"));
     link.className = "primary";
     link.target = "_blank";
     link.rel = "noopener noreferrer nofollow";
@@ -760,20 +802,23 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       button.className = "primary";
       box.append(status, button);
     } else {
-      link.href = item.page.href;
+      link.href = target.href;
       box.append(link);
     }
     show(item.title, box);
   }
   function details(item) {
     const box = element("div", "preview-details");
+    const demoHint = item.direct && item.provider !== "Endorphina"
+      ? studioInstructions[lang] : separate;
     box.append(
       picture(item),
       el("strong", "", `${item.provider} · ${kinds[item.category]}`),
-      el("p", "", destinationFor(item.id) === null ? denied : destinationFor(item.id) ? once : item.direct ? separate : item.page ? availableText : notice),
+      el("p", "", destinationFor(item.id) === null ? denied : destinationFor(item.id) ? once : item.direct ? demoHint : item.available ? availableText : notice),
     );
-    if (item.page) {
-      const button = action("preview-demo", `${item.direct ? playDemo : destinationFor(item.id) || item.cover ? demosText : pagesText} ↗`, () => visit(item));
+    if (item.available) {
+      const button = action("preview-demo", item.direct ? playDemo : destinationFor(item.id) ? demosText : pagesText, () => visit(item));
+      button.append(direction("exit"));
       button.className = "primary";
       box.append(button);
     }
@@ -836,8 +881,9 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
         "stroke-width": 1.6,
       }),
     );
-    if (item.page) {
-      const badge = el("span", "studio-demo-badge", `${item.direct || destinationFor(item.id) ? badgeText : pageBadge} ↗`);
+    if (item.available) {
+      const badge = el("span", "studio-demo-badge", item.direct || destinationFor(item.id) ? badgeText : pageBadge);
+      (item.cover ? studio : badge).append(direction("exit"));
       if(item.direct) badge.classList.add("direct-play");
       button.append(badge);
     } else studio.append(lock);
@@ -892,16 +938,21 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   }
   function filter() {
     const terms = query.value.split(/\s+/).map(fold).filter(Boolean);
+    const pagesOnly = demos.getAttribute("aria-pressed") === "true";
+    const demoOnly = direct.getAttribute("aria-pressed") === "true";
+    const favoritesOnly = pinned.getAttribute("aria-pressed") === "true";
+    const kind = category.value, studio = provider.value, mode = order.value;
     filtered = rows.filter(
       (r) =>
-        (demos.getAttribute("aria-pressed") !== "true" || r.page) &&
-        (direct.getAttribute("aria-pressed") !== "true" || r.direct) &&
-        (!category.value || r.category === category.value) &&
-        (!provider.value || r.provider === provider.value) &&
-        (pinned.getAttribute("aria-pressed") !== "true" || saved.has(r.id)) &&
+        (!studio || r.provider === studio) &&
+        (!kind || r.category === kind) &&
+        (!favoritesOnly || saved.has(r.id)) &&
+        (!pagesOnly || r.available) &&
+        (!demoOnly || r.direct) &&
         terms.every((term) => r.search.includes(term)),
     );
-    if (order.value) filtered.sort((a, b) => compare(a, b, order.value));
+    if (mode) filtered.sort((a, b) => compare(a, b, mode));
+    else if (demoOnly && !studio) filtered.sort((a, b) => Number(!!b.cover) - Number(!!a.cover));
     page = 0;
     render();
   }
@@ -977,7 +1028,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       start = 0;
       list = byStudio.get(picker.value) || shelf;
       const count = picker.value ? list.length : rows.length;
-      full.replaceChildren(icon("search"), el("span", "home-label", allText), el("span", "", format(count)));
+      full.replaceChildren(icon("grid"), el("span", "home-label", catalogueLabel), el("span", "home-count", format(count)));
       full.setAttribute("aria-label", `${picker.value || allStudios} · ${allText} · ${format(count)}`);
       draw();
     };
@@ -1004,12 +1055,11 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       ...r,
       listing: browser ? studioPage(r) : null,
       get direct() {
-        return !!this.listing && destinationFor(r.id) === undefined && this.listing.origin === "https://endorphina.com";
+        return !!this.listing?.demo && destinationFor(r.id) === undefined;
       },
-      get page() {
+      get available() {
         const origin = destinationFor(r.id);
-        if (origin !== undefined) return origin && new URL(origin);
-        return this.direct ? new URL(`${this.listing.href}/play`) : this.listing;
+        return origin === undefined ? !!this.listing : !!origin;
       },
       search: fold(`${r.title} ${r.provider}`),
     }));
@@ -1038,7 +1088,8 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       );
       bar.append(link);
       const line = el("div", "studio-intro");
-      const all = action(`all-${kind}`, `${allText} →`, () => go(kind));
+      const all = action(`all-${kind}`, allText, () => go(kind));
+      all.append(direction("forward"));
       all.setAttribute("aria-label", `${label} · ${allText}`);
       line.append(el("h2", "", label), el("span", "studio-note", catalogueLabel), all);
       const strip = el("div", "studio-grid studio-strip");
@@ -1056,10 +1107,13 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     prepared = true;
     filters.hidden = false;
     matches();
-    clear(pending?.kind, pending?.studio, pending?.term, location.hash === "#demos");
-    pending = null;
+    // Build the result cards and page selector only once this view is opened.
+    if (!panel.hidden) {
+      clear(pending?.kind, pending?.studio, pending?.term, location.hash === "#demos");
+      pending = null;
+    }
   }
-  import("./showcase-data.js?v=f3fce92ebab30b24")
+  import("./showcase-data.js?v=faf96af5c7c752bc")
     .then(({ default: data }) => guestReady.then(() => prepare(data)))
     .catch(() => {
       summary.textContent = error;
@@ -1075,20 +1129,21 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     if (open && prepared && location.hash === "#demos") {
       clear("", "", "", true);
       pending = null;
-    } else if (open && prepared && pending) {
-      clear(pending.kind, pending.studio, pending.term);
+    } else if (open && prepared && (pending || !grid.childElementCount && !query.value)) {
+      clear(pending?.kind, pending?.studio, pending?.term);
       pending = null;
     }
   }
   function updateCount() {
-    const count = rows.filter((r) => r.page).length;
+    const count = rows.filter((r) => r.available).length;
     demos.hidden = !count;
     demos.replaceChildren(origins === null ? pagesText : demosText, el("span", "studio-number", format(count)));
     const total = rows.filter(r=>r.direct).length;
     direct.hidden = openDirect.hidden = !total;
     if (!total) resetLaunch();
-    direct.replaceChildren(playDemo, el("span","studio-number",format(total)));
-    openDirect.replaceChildren(icon("globe"), el("span", "", `${playDemo} ↗`), el("small", "", `Endorphina · ${format(total)}`));
+    direct.replaceChildren(badgeText, el("span","studio-number",format(total)));
+    openDirect.replaceChildren(direction("play"), el("span", "", badgeText), el("small", "demo-total", format(total)));
+    openDirect.setAttribute("aria-label", `${playDemo} · ${format(total)}`);
     if (!count) demos.setAttribute("aria-pressed", "false");
   }
   function setOrigins(next = null) {
@@ -1104,7 +1159,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       const item = affected.get(button.dataset.preview);
       if (item) button.closest(".studio-tile").replaceWith(card(item));
     }
-    if (demos.getAttribute("aria-pressed") === "true" || direct.hidden || demos.hidden) filter();
+    if (!panel.hidden && (demos.getAttribute("aria-pressed") === "true" || direct.hidden || demos.hidden)) filter();
   }
   return { title, display, arrange, setOrigins, hidden: () => panel.hidden };
 }

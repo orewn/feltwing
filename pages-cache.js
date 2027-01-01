@@ -1,4 +1,4 @@
-import { el } from "./art.js?v=f3fce92ebab30b24";
+import { el } from "./art.js?v=faf96af5c7c752bc";
 
 const labels = {
   en: [
