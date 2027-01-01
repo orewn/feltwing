@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=3b42e402c5a35a3b";
-import { mountLanguageMenu } from "./language-menu.js?v=3b42e402c5a35a3b";
-import { mountShowcase } from "./showcase.js?v=3b42e402c5a35a3b";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=3b42e402c5a35a3b";
-import { animateRound } from "./round-motion.js?v=3b42e402c5a35a3b";
-import { instructions, outcomes } from "./outcomes.js?v=3b42e402c5a35a3b";
-import { watchViewport } from "./viewport.js?v=3b42e402c5a35a3b";
-import { watchSession } from "./session.js?v=3b42e402c5a35a3b";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=3b42e402c5a35a3b";
+import { languages, locale, lang, t, describe } from "./labels.js?v=22561942daa7e800";
+import { mountLanguageMenu } from "./language-menu.js?v=22561942daa7e800";
+import { mountShowcase } from "./showcase.js?v=22561942daa7e800";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=22561942daa7e800";
+import { animateRound } from "./round-motion.js?v=22561942daa7e800";
+import { instructions, outcomes } from "./outcomes.js?v=22561942daa7e800";
+import { watchViewport } from "./viewport.js?v=22561942daa7e800";
+import { watchSession } from "./session.js?v=22561942daa7e800";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=22561942daa7e800";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -726,7 +726,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=3b42e402c5a35a3b");
+  const { offlinePost } = await import("./offline.js?v=22561942daa7e800");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -742,7 +742,7 @@ function update(a) {
     a.stakes = account.stakes;
   }
   account = a;
-
+  guestLoaded();
   offset = a.now - Date.now();
   if (first && a.catalog) recover();
   if (a.round) {
@@ -1451,7 +1451,10 @@ $("#favorites").onclick = () => {
   b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
   showTiles();
 };
+let guestLoaded;
+const guestReady = new Promise(resolve => { guestLoaded = resolve; });
 const showcase = mountShowcase({
+  guestReady,
   lang, locale, show, showTiles, retryText: t("Повторить"),
   mayVisit: () => account && account.role !== "auditor" && !session?.closed &&
     account.paused <= now() && account.spent < account.cap,

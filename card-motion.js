@@ -1,4 +1,4 @@
-import { at, card, rect } from "./art.js?v=3b42e402c5a35a3b";
+import { at, card, rect } from "./art.js?v=22561942daa7e800";
 
 // Time to spread, time to turn and reveal offsets by seat, in milliseconds.
 const handCues = {

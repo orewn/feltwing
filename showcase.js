@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=3b42e402c5a35a3b";
+import { el, icon } from "./art.js?v=22561942daa7e800";
 
-import { studioPage } from "./studio-pages.js?v=3b42e402c5a35a3b";
+import { studioPage } from "./studio-pages.js?v=22561942daa7e800";
 
 const sessionLabels = {
   ru: ["Проверяем доступ…", "Открыть демо", "Ссылка действует один раз.", "Демо сейчас недоступно. Закройте окно и попробуйте позже.", "Срок ссылки истёк.", "Ссылка использована."],
@@ -418,7 +418,7 @@ const picks = [
   "12 Zodiacs", "Book of Shadows",
 ];
 
-export function mountShowcase({ lang, locale, show, mayVisit, requestStudio, showTiles, retryText }) {
+export function mountShowcase({ guestReady, lang, locale, show, mayVisit, requestStudio, showTiles, retryText }) {
   const [sortText, studioText, savedText, findMore] = discoveryLabels[lang];
   const collator = new Intl.Collator(locale, { numeric: true });
   const saved = new Set();
@@ -989,8 +989,8 @@ export function mountShowcase({ lang, locale, show, mayVisit, requestStudio, sho
     clear(pending?.kind, pending?.studio, pending?.term);
     pending = null;
   }
-  import("./showcase-data.js?v=3b42e402c5a35a3b")
-    .then(({ default: data }) => prepare(data))
+  import("./showcase-data.js?v=22561942daa7e800")
+    .then(({ default: data }) => guestReady.then(() => prepare(data)))
     .catch(() => {
       summary.textContent = error;
       progress.textContent = error;
