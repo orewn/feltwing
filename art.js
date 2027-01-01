@@ -1,22 +1,45 @@
 const icons = {
   double:
     "M3 3h6q2 0 2 2v6q0 2-2 2H3q-2 0-2-2V5q0-2 2-2ZM4 6h.1M8 10h.1M15 11h6q2 0 2 2v6q0 2-2 2h-6q-2 0-2-2v-6q0-2 2-2ZM16 14h.1M20 18h.1",
-  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  search: "M17.5 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2.2 5.3 6.2 6.2M16.5 18.5l2-2",
   star: "M12 2 15 8.5 22 9.3 16.9 14.1 18.3 21 12 17.5 5.7 21 7.1 14.1 2 9.3 9 8.5Z",
-  mobile: "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM12 6v8m-3-3 3 3 3-3M11 18h2",
-  grid: "M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z",
+  mobile: "M7 2h10l2 2v16l-2 2H7l-2-2V4ZM10 18.5h4",
+  grid: "M3 5l2-2h5v7H3ZM3 14h7v7H5l-2-2ZM14 14h7v5l-2 2h-5Z",
   cards:
-    "M8 5h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-5 12L1 5q-.2-2 2-2L14 1M13 10l3 3.5-3 3.5-3-3.5Z",
-  dice: "M6 2h12q4 0 4 4v12q0 4-4 4H6q-4 0-4-4V6q0-4 4-4ZM7 7h.4M17 7h.4M12 12h.4M7 17h.4M17 17h.4",
+    "M9 5.5h10l2 2V20l-2 2H9l-2-2V7.5ZM4 17 2 5l1.5-1.5L14 1.8M10 8.5h.2M17.8 19h.2",
+  dice: "M6 2.5h12L21.5 6v12L18 21.5H6L2.5 18V6ZM7 7h.5M16.5 7h.5M7 17h.5M16.5 17h.5",
   wheel:
-    "M12 2a10 10 0 1 1-.01 0M12 9a3 3 0 1 1-.01 0M12 2v7m0 6v7M2 12h7m6 0h7M5 5l5 5m4 4 5 5m0-14-5 5m-4 4-5 5",
-  reels: "M3 5h18v14H3ZM9 5v14m6 0V5M5.7 12h.6m5.4 0h.6m5.4 0h.6",
-  person: "M12 3a4.3 4.3 0 1 0 .01 0ZM4 21c0-9 16-9 16 0",
+    "M12 2a10 10 0 1 1-.01 0M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3m-8 8-3 3",
+  reels: "M4 5h16l2 2v10l-2 2H4l-2-2V7ZM8 5v14m8 0V5M5 11v2m14-2v2",
+  person: "M12 2.5a4.5 4.5 0 1 1-.01 0ZM3 21q.4-5.6 5.5-7.3L12 17l3.5-3.3Q20.6 15.4 21 21",
+  slots: "M2 7h16v13H2ZM5 7V5l2-2h6l2 2v2M2 16h16m0-2h3V8M6 10v3m8-3v3",
+  live: "M5 4a11.4 11.4 0 0 0 0 16M19 4a11.4 11.4 0 0 1 0 16M8 7a7 7 0 0 0 0 10M16 7a7 7 0 0 1 0 10",
+  table: "M2 6h20v4a10 10 0 0 1-20 0ZM5.5 10a6.5 6.5 0 0 0 13 0M9 3h6",
+  instant: "M14 2 5 14h6l-1 8 10-13h-7ZM3 8h2m13 8h3",
+  other: "M10 3q1.7 8 8 10-6.3 1.8-8 9-1.7-7.2-8-9 6.3-2 8-10ZM18 18v4m-2-2h4",
   pause: "M12 2a10 10 0 1 0 .01 0M10 9v6m4 0V9",
   history: "M3 4v6h6M3.3 10A9 9 0 1 1 4 17M12 7v6l4 2",
-  coins: "M15 3a6.5 6.5 0 1 0 .01 0ZM15 7v5M7 8a7 7 0 1 0 9 9",
+  coins: "M15 2a7 7 0 1 0 .01 0ZM5.5 8.5a7 7 0 1 0 10 10M5 14q.5 4.5 5 5",
   close: "M5 5l14 14M5 19 19 5",
   help: "M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 2.8q-1 .2-1 2.2m0 3v.1",
+};
+// Inlaid details have an ink edge so the silhouette also works on brass controls.
+const ornaments = {
+  grid: "M17.5 1.5 22 6l-4.5 4.5L13 6Z",
+  cards: "M14 9.3 17.5 13.7 14 18.1 10.5 13.7Z",
+  dice: "M12 8.5 15.5 12 12 15.5 8.5 12Z",
+  wheel: "M12 6.5 14 10 17.5 12 14 14 12 17.5 10 14 6.5 12 10 10Z",
+  reels: "M12 8 14.6 12 12 16 9.4 12Z",
+  coins: "M15 5 18 9 15 13 12 9Z",
+  mobile: "M10.8 6h2.4v4.2H16L12 15l-4-4.8h2.8Z",
+  person: "M12 16.7 14 19l-2 3-2-3Z",
+  search: "M10 5.5Q11 9 14 10q-3 1-4 4.5Q9 11 6 10q3-1 4-4.5Z",
+  star: "M12 7.5 14.8 12 12 15.5 9.2 12Z",
+  slots: "M21 3.5a2 2 0 1 1-.01 0ZM10 8.8l2 2.7-2 2.7-2-2.7Z",
+  live: "M10 8.2 15.5 12 10 15.8Z",
+  table: "M12 8 14.5 10.7 12 13.5 9.5 10.7Z",
+  instant: "M12.5 6.5 8 12.5h4.6l-.7 4.4 5-6.4H12Z",
+  other: "M18 1.5 19.4 4.6 22.5 6 19.4 7.4 18 10.5 16.6 7.4 13.5 6 16.6 4.6Z",
 };
 const suits = {
   hearts: "M12 22 3 13C-4 5 6-2 12 6 18-2 28 5 21 13Z",
@@ -43,16 +66,28 @@ export function icon(name) {
     class: suit ? `icon ${name}` : "icon",
     "aria-hidden": "true",
   });
+  if (name === "star") graphic.setAttribute("fill", "none");
   graphic.append(
     svg("path", {
       d: suit ? suits[name] : icons[name],
-      fill: suit ? "currentColor" : "none",
+      fill: suit ? "currentColor" : name === "star" ? "inherit" : "none",
       stroke: suit ? "none" : "currentColor",
       "stroke-width": 1.8,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
     }),
   );
+  if (Object.hasOwn(ornaments, name)) {
+    graphic.append(
+      svg("path", {
+        d: ornaments[name],
+        fill: "var(--ornament, #f6c477)",
+        stroke: "currentColor",
+        "stroke-width": 0.6,
+        "stroke-linejoin": "round",
+      }),
+    );
+  }
   return graphic;
 }
 

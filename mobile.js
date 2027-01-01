@@ -110,7 +110,7 @@ export async function showInstall(show) {
   box.append(...(ios ? [...apple, ...android] : [...android, ...apple]));
   show(install, box);
   cacheControls(box, lang);
-  const { version, size, sha256 } = {"version": "1.8.0", "size": 1663892, "sha256": "7b5bebc4b8ec9b6bd2f763a91a781860c2c3c9c3cb105d73fcd2cda7ca4431c0"};
+  const { version, size, sha256 } = {"version": "1.9.0", "size": 1770856, "sha256": "cbd805287caac8f7f28546d676d830dd20fb0e885e3b67745c30a943bb3b08b4"};
   const link = el(
     "a",
     "primary",

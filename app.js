@@ -1,4 +1,6 @@
 import { languages, locale, lang, t, describe } from "./labels.js";
+import { mountLanguageMenu } from "./language-menu.js";
+import { mountShowcase } from "./showcase.js";
 import { draw, el, etch, icon, signs } from "./art.js";
 import { instructions, outcomes } from "./outcomes.js";
 import { watchViewport } from "./viewport.js";
@@ -204,6 +206,7 @@ function localizePage() {
   if (!location.hash) window.history.replaceState(null, "", "#lobby");
 }
 localizePage();
+mountLanguageMenu();
 const compass = (value) =>
   ({ С: "↑", СВ: "↗", В: "→", ЮВ: "↘", Ю: "↓", ЮЗ: "↙", З: "←", СЗ: "↖" })[value] ?? value;
 function localizeRound(round) {
@@ -363,29 +366,31 @@ function navigate(event) {
   if (session?.closed) return;
   const id = location.hash.slice(1);
   const invalid = account?.catalog && !Object.hasOwn(account.catalog, id);
-  const lobby = (id === "lobby" || invalid) && account?.role !== "auditor";
-  if (lobby && id !== "lobby") window.history.replaceState(null, "", "#lobby");
-  if (!lobby && !$("#lobby").hidden) {
+  const previews = id === "showcase" && account?.role !== "auditor";
+  const lobby = (id === "lobby" || previews || invalid) && account?.role !== "auditor";
+  if (lobby && !previews && id !== "lobby") window.history.replaceState(null, "", "#lobby");
+  if ((!lobby || previews) && !$("#lobby").hidden && showcase.hidden()) {
     lobbyScroll = window.scrollY;
     lobbyTrigger = $("#lobby").contains(document.activeElement) ? document.activeElement : null;
   }
   $("#lobby").hidden = !lobby;
   $("#player").hidden = lobby || account?.role === "auditor";
-  if (lobby && account?.catalog) showTiles();
-  window.scrollTo(0, lobby ? lobbyScroll : 0);
+  showcase.display(previews);
+  if (lobby && account?.catalog && !previews) showTiles();
+  window.scrollTo(0, lobby && !previews ? lobbyScroll : 0);
   game = Object.hasOwn(games, id) ? id : "cards";
-  document.title = `${lobby ? t("Все игры") : games[game][0]} · ${brandName}`;
+  document.title = `${previews ? showcase.title : lobby ? t("Все игры") : games[game][0]} · ${brandName}`;
   for (const a of document.querySelectorAll("nav a")) {
-    if (a.hash === (lobby ? "#lobby" : `#${game}`)) a.setAttribute("aria-current", "page");
+    if (!previews && a.hash === (lobby ? "#lobby" : `#${game}`)) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   if (account?.catalog) {
     choice = last?.game === game ? last.choice : account.catalog[game].choices[0];
     render();
     if (event && !modal.open) {
-      const heading = lobby ? $("#lobby h1") : $("#title");
+      const heading = previews ? $("#showcase-title") : lobby ? $("#lobby h1") : $("#title");
       heading.tabIndex = -1;
-      const target = lobby && lobbyTrigger?.offsetWidth ? lobbyTrigger : heading;
+      const target = lobby && !previews && lobbyTrigger?.offsetWidth ? lobbyTrigger : heading;
       target.focus({ preventScroll: true });
     }
   }
@@ -395,8 +400,9 @@ function render() {
   const { role, balance, recent, catalog, stakes } = account;
   const auditor = role === "auditor";
   $("#auditor").hidden = !auditor;
-  $("#player").hidden = auditor || location.hash === "#lobby";
-  $("#lobby").hidden = auditor || location.hash !== "#lobby";
+  const inLobby = location.hash === "#lobby" || location.hash === "#showcase";
+  $("#player").hidden = auditor || inLobby;
+  $("#lobby").hidden = auditor || !inLobby;
   $("nav").hidden = auditor;
   $(".wallet").hidden = auditor;
   $("#profile").disabled = false;
@@ -1119,7 +1125,7 @@ function showTiles() {
     if (provider && provider !== spec.provider) continue;
     if (!searchable.has(id))
       searchable.set(id, normalize([spec.title, spec.category, spec.provider].join(" ")));
-    if (!searchable.get(id).includes(term)) continue;
+    if (!term.split(/\s+/).every((word) => searchable.get(id).includes(word))) continue;
     if (tiles.has(id)) {
       visible.push(tiles.get(id));
       continue;
@@ -1166,6 +1172,7 @@ function showTiles() {
     tiles.set(id, tile);
     visible.push(tile);
   }
+  showcase.arrange(visible, account.catalog, selected || Boolean(term || category || provider));
   if (root.childElementCount !== visible.length || visible.some((tile, i) => root.children[i] !== tile))
     root.replaceChildren(...visible);
   text(
@@ -1183,6 +1190,7 @@ function showTiles() {
         () => {
           for (const item of document.querySelectorAll(".filters input,.filters select")) item.value = "";
           $("#favorites").setAttribute("aria-pressed", "false");
+          $("#lobby-order").value = "";
           showTiles();
           $("#search").focus();
         },
@@ -1195,7 +1203,7 @@ function showTiles() {
 for (const node of document.querySelectorAll(".filters input,.filters select")) node.oninput = showTiles;
 document.addEventListener("keydown", (event) => {
   if (session?.closed) return;
-  if (modal.open || $("#lobby").hidden || event.isComposing || event.ctrlKey || event.metaKey || event.altKey)
+  if (modal.open || $("#lobby").hidden || !showcase.hidden() || event.isComposing || event.ctrlKey || event.metaKey || event.altKey)
     return;
   const search = $("#search");
   if (event.target === search) {
@@ -1220,6 +1228,11 @@ $("#favorites").onclick = () => {
   b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
   showTiles();
 };
+const showcase = mountShowcase({
+  lang, locale, show, showTiles,
+  mayVisit: () => account && account.role !== "auditor" && !session?.closed &&
+    account.paused <= now() && account.spent < account.cap,
+});
 navigate();
 start();
 let retryDayAfter = 0;

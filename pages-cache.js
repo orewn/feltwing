@@ -113,9 +113,19 @@ async function verify(registration, repair = false) {
 
 async function save() {
   let registration = await current();
-  if (registration) await registration.update();
-  else registration = await navigator.serviceWorker.register(script, { scope: root.href, updateViaCache: "none" });
-  if (!(await verify(registration, true))) throw new Error("Incomplete cache");
+  // A failed replacement can leave registration.active pointing at a healthy
+  // older worker. Verify the revision requested by the explicit update too.
+  let requested;
+  if (registration) {
+    const response = await fetch(script, { cache: "no-store", redirect: "error", credentials: "omit" });
+    if (!response.ok) throw new Error("Worker unavailable");
+    const version = (await response.text()).match(/^const version = "([0-9a-f]{64})";$/m)?.[1];
+    if (!version) throw new Error("Unknown worker revision");
+    requested = `feltwing.pages.offline.${version}`;
+    await registration.update();
+  } else registration = await navigator.serviceWorker.register(script, { scope: root.href, updateViaCache: "none" });
+  if (!(await verify(registration, true)) || (requested && !(await caches.has(requested))))
+    throw new Error("Incomplete cache");
 }
 
 async function clearCopy() {
@@ -170,6 +180,15 @@ export function cacheControls(box, lang) {
       buttons.hidden = true;
       show("unavailable", blocked);
     }
+  }
+  // WebKit may scroll the modal between pointerdown and pointerup when
+  // focus leaves the sticky close button. Keep the pressed target in place.
+  for (const button of [action, clear]) {
+    button.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0 || button.disabled) return;
+      event.preventDefault();
+      button.focus({ preventScroll: true });
+    });
   }
   action.onclick = () => refresh(save);
   clear.onclick = () => refresh(clearCopy);

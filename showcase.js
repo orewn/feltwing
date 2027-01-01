@@ -1,0 +1,839 @@
+import { el, icon } from "./art.js";
+
+import { studioPage } from "./studio-pages.js";
+
+const studioLabels = {
+  ru: [
+    "Демо у студии",
+    "Демо",
+    "На сайте студии можно попробовать игру. Доступ зависит от региона. В Feltwing игра не подключена.",
+    "Вы перейдёте на сайт студии в новой вкладке. Действуют её правила и ограничения. Баланс и история Feltwing останутся здесь.",
+    "Мне есть 21 год · Перейти",
+    "Переход недоступен. Проверьте подключение, паузу и дневной лимит.",
+  ],
+  en: [
+    "Studio demos",
+    "Demo",
+    "Try the game on the studio’s website where available. It isn’t connected to Feltwing.",
+    "The studio’s website will open in a new tab. Local restrictions and the studio’s terms apply. Your Feltwing balance and history stay here.",
+    "I’m 21 or older · Continue",
+    "Unavailable. Check your connection, time-out and daily limit.",
+  ],
+  es: [
+    "Demos del estudio",
+    "Demo",
+    "Prueba el juego en la web del estudio si está disponible en tu región. No está conectado a Feltwing.",
+    "El sitio del estudio se abrirá en otra pestaña. Se aplican sus condiciones y restricciones locales. El saldo y el historial de Feltwing se quedan aquí.",
+    "Tengo 21 años o más · Continuar",
+    "No disponible. Revisa tu conexión, pausa y límite diario.",
+  ],
+  de: [
+    "Studio-Demos",
+    "Demo",
+    "Je nach Region kannst du das Spiel beim Studio ausprobieren. Es ist nicht mit Feltwing verbunden.",
+    "Die Studioseite öffnet sich in einem neuen Tab. Es gelten die dortigen Bedingungen und Beschränkungen. Guthaben und Verlauf von Feltwing bleiben hier.",
+    "Ich bin mindestens 21 · Weiter",
+    "Nicht verfügbar. Prüfe Verbindung, Pause und Tageslimit.",
+  ],
+  fr: [
+    "Démos des studios",
+    "Démo",
+    "Selon votre région, essayez le jeu sur le site du studio. Il n’est pas connecté à Feltwing.",
+    "Le site du studio s’ouvrira dans un nouvel onglet. Ses conditions et les restrictions locales s’appliquent. Votre solde et votre historique Feltwing restent ici.",
+    "J’ai 21 ans ou plus · Continuer",
+    "Indisponible. Vérifiez la connexion, la pause et la limite quotidienne.",
+  ],
+  zh: [
+    "工作室试玩",
+    "试玩",
+    "可前往工作室网站试玩，实际可用性取决于地区。该游戏尚未接入 Feltwing。",
+    "工作室网站将在新标签页中打开。请遵守当地限制及工作室规则。Feltwing 余额和记录将保留在这里。",
+    "我已年满 21 岁 · 继续",
+    "暂时不可用。请检查网络、暂停状态和每日限额。",
+  ],
+  pt: [
+    "Demos dos estúdios",
+    "Demo",
+    "Teste o jogo no site do estúdio, conforme a região. Ele não está conectado ao Feltwing.",
+    "O site do estúdio abrirá em outra aba. Valem os termos do estúdio e as restrições locais. O saldo e o histórico do Feltwing ficam aqui.",
+    "Tenho 21 anos ou mais · Continuar",
+    "Indisponível. Confira sua conexão, pausa e limite diário.",
+  ],
+  it: [
+    "Demo degli studi",
+    "Demo",
+    "Se disponibile nella tua zona, prova il gioco sul sito dello studio. Il gioco non è collegato a Feltwing.",
+    "Il sito dello studio si aprirà in un’altra scheda. Si applicano le sue regole e le restrizioni locali. Saldo e cronologia di Feltwing restano qui.",
+    "Ho almeno 21 anni · Continua",
+    "Non disponibile. Verifica connessione, pausa e limite giornaliero.",
+  ],
+};
+
+// The isolated catalogue has no dependency on the game engine or the session API.
+const translations = {
+  ru: [
+    "Витрина студий",
+    "К демоиграм",
+    "Только просмотр",
+    "Игры не подключены. Просмотр не расходует кредиты.",
+    "Название или студия",
+    "Все студии",
+    "Все игры",
+    "Слоты",
+    "С ведущими",
+    "Настольные",
+    "Моментальные",
+    "Другие",
+    "Сбросить",
+    "Не нашли игр. Измените запрос или фильтры.",
+    "Загружаем каталог…",
+    "Каталог не загрузился. Обновите страницу.",
+    "Назад",
+    "Далее",
+    "Показать все",
+    "Другие игры студии",
+    "Найдено",
+    "Страница",
+    "По названию",
+    "Подборка",
+  ],
+  en: [
+    "Studio catalogue",
+    "Back to demos",
+    "Preview only",
+    "These games aren’t connected. Browsing costs no credits.",
+    "Game or studio",
+    "All studios",
+    "All games",
+    "Slots",
+    "Live dealers",
+    "Table games",
+    "Instant",
+    "Other",
+    "Reset",
+    "No results. Try a different search or filter.",
+    "Loading catalogue…",
+    "Couldn’t load the catalogue. Reload this page.",
+    "Previous",
+    "Next",
+    "View all",
+    "More from this studio",
+    "Results",
+    "Page",
+    "By title",
+    "Featured",
+  ],
+  es: [
+    "Catálogo de estudios",
+    "Volver a las demos",
+    "Solo vista previa",
+    "Estos juegos no están conectados. Consultarlos no consume créditos.",
+    "Juego o estudio",
+    "Todos los estudios",
+    "Todos los juegos",
+    "Slots",
+    "En vivo",
+    "De mesa",
+    "Instantáneos",
+    "Otros",
+    "Restablecer",
+    "Sin resultados. Cambia la búsqueda o los filtros.",
+    "Cargando catálogo…",
+    "No se pudo cargar el catálogo. Recarga la página.",
+    "Anterior",
+    "Siguiente",
+    "Ver todos",
+    "Más de este estudio",
+    "Resultados",
+    "Página",
+    "Por título",
+    "Selección",
+  ],
+  de: [
+    "Studiokatalog",
+    "Zu den Demos",
+    "Nur Vorschau",
+    "Diese Spiele sind nicht angeschlossen. Die Vorschau kostet keine Credits.",
+    "Spiel oder Studio",
+    "Alle Studios",
+    "Alle Spiele",
+    "Slots",
+    "Live-Spiele",
+    "Tischspiele",
+    "Sofortspiele",
+    "Sonstige",
+    "Zurücksetzen",
+    "Keine Treffer. Ändere die Suche oder die Filter.",
+    "Katalog wird geladen…",
+    "Katalog konnte nicht geladen werden. Seite neu laden.",
+    "Zurück",
+    "Weiter",
+    "Alle ansehen",
+    "Mehr von diesem Studio",
+    "Treffer",
+    "Seite",
+    "Nach Titel",
+    "Auswahl",
+  ],
+  fr: [
+    "Catalogue des studios",
+    "Retour aux démos",
+    "Aperçu seul",
+    "Ces jeux ne sont pas connectés. L’aperçu ne coûte aucun crédit.",
+    "Jeu ou studio",
+    "Tous les studios",
+    "Tous les jeux",
+    "Machines à sous",
+    "En direct",
+    "Jeux de table",
+    "Jeux instantanés",
+    "Autres",
+    "Réinitialiser",
+    "Aucun résultat. Modifiez la recherche ou les filtres.",
+    "Chargement du catalogue…",
+    "Chargement impossible. Actualisez la page.",
+    "Précédent",
+    "Suivant",
+    "Tout voir",
+    "Autres jeux du studio",
+    "Résultats",
+    "Page",
+    "Par titre",
+    "Sélection",
+  ],
+  zh: [
+    "游戏工作室目录",
+    "返回试玩",
+    "仅供预览",
+    "这些游戏尚未接入。预览不会消耗积分。",
+    "游戏或工作室",
+    "全部工作室",
+    "全部游戏",
+    "老虎机",
+    "真人游戏",
+    "桌上游戏",
+    "即时游戏",
+    "其他",
+    "重置",
+    "没有结果。请更换搜索词或筛选条件。",
+    "正在加载目录…",
+    "目录加载失败，请刷新页面。",
+    "上一页",
+    "下一页",
+    "查看全部",
+    "该工作室的更多游戏",
+    "搜索结果",
+    "页码",
+    "按名称排序",
+    "精选",
+  ],
+  pt: [
+    "Catálogo de estúdios",
+    "Voltar às demos",
+    "Apenas prévia",
+    "Estes jogos não estão conectados. Ver a prévia não consome créditos.",
+    "Jogo ou estúdio",
+    "Todos os estúdios",
+    "Todos os jogos",
+    "Slots",
+    "Ao vivo",
+    "De mesa",
+    "Instantâneos",
+    "Outros",
+    "Limpar",
+    "Sem resultados. Mude a busca ou os filtros.",
+    "Carregando catálogo…",
+    "Falha ao carregar. Recarregue a página.",
+    "Anterior",
+    "Próxima",
+    "Ver todos",
+    "Mais deste estúdio",
+    "Resultados",
+    "Página",
+    "Por título",
+    "Seleção",
+  ],
+  it: [
+    "Catalogo degli studi",
+    "Torna alle demo",
+    "Solo anteprima",
+    "Questi giochi non sono collegati. L’anteprima non consuma crediti.",
+    "Gioco o studio",
+    "Tutti gli studi",
+    "Tutti i giochi",
+    "Slot",
+    "Dal vivo",
+    "Da tavolo",
+    "Istantanei",
+    "Altri",
+    "Azzera",
+    "Nessun risultato. Cambia la ricerca o i filtri.",
+    "Caricamento catalogo…",
+    "Catalogo non disponibile. Ricarica la pagina.",
+    "Indietro",
+    "Avanti",
+    "Vedi tutti",
+    "Altro da questo studio",
+    "Risultati",
+    "Pagina",
+    "Per titolo",
+    "Selezione",
+  ],
+};
+const motifs = [
+  "crown",
+  "fruit",
+  "gem",
+  "cards",
+  "roulette",
+  "dice",
+  "sun",
+  "ship",
+  "flame",
+  "moon",
+  "coin",
+  "temple",
+  "clover",
+  "bolt",
+  "bell",
+  "fish",
+  "seven",
+  "star",
+  "mountain",
+  "horseshoe",
+];
+const themes = [
+  [/book|tome/i, "book"],
+  [/sugar|candy/i, "candy"],
+  [/clock|time/i, "clock"],
+  [/bank|vault/i, "bank"],
+  [/olymp|temple|rome|anubis|aztec|egypt|nile|zeus/i, "temple"],
+  [/bass|fishing|ocean|shark/i, "fish"],
+  [/magic|moon|night|vampire|wolf/i, "moon"],
+  [/royal|king|queen|crown|princess/i, "crown"],
+  [/fruit|berry|sweet|cherry/i, "fruit"],
+  [/roulett|wheel/i, "roulette"],
+  [/dice|craps|sic bo/i, "dice"],
+  [/poker|blackjack|baccarat|punto|card/i, "cards"],
+  [/coin|cash|gold|money/i, "coin"],
+  [/fire|flame|dragon|burn|hot/i, "flame"],
+  [/lightning|electric|thunder|power|chaos/i, "bolt"],
+  [/star|space|galaxy/i, "star"],
+  [/gem|diamond|jewel|crystal/i, "gem"],
+  [/pirate|ship|island|treasure/i, "ship"],
+  [/7|seven/i, "seven"],
+  [/wild west|cowboy|wanted|horse/i, "horseshoe"],
+  [/lucky|irish|clover/i, "clover"],
+];
+function svg(tag, attrs) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  return node;
+}
+function picture(item) {
+  const seed = Number.parseInt(item.id.slice(-8), 16);
+  const frame = el("span", `preview-art ink-${seed % 9} cut-${(seed >>> 10) % 3}`);
+  frame.setAttribute("aria-hidden", "true");
+  if (item.cover && /^preview-[\da-f]{64}\.webp$/.test(item.cover)) {
+    const img = el("img");
+    img.alt = "";
+    img.src = `./${item.cover}`;
+    img.loading = "lazy";
+    frame.append(img);
+  } else {
+    const motif =
+      themes.find(([pattern]) => pattern.test(item.title))?.[1] || motifs[(seed >>> 15) % motifs.length];
+    const canvas = svg("svg", { viewBox: "0 0 240 150", focusable: "false" });
+    canvas.append(
+      svg("path", {
+        class: "preview-foil",
+        d: "M7 23Q24 23 24 6H216Q216 23 233 23V127Q216 127 216 144H24Q24 127 7 127ZM15 75L37 53V97ZM225 75L203 53V97ZM120 5L212 75L120 145L28 75Z",
+      }),
+      svg("circle", { cx: 120, cy: 75, r: 64, class: "preview-seal" }),
+      svg("use", {
+        href: `./motifs.svg#${motif}`,
+        x: 40,
+        y: 5,
+        width: 160,
+        height: 140,
+      }),
+    );
+    frame.append(canvas);
+  }
+  return frame;
+}
+function element(tag, id, label) {
+  const node = el(tag, "", label);
+  node.id = id;
+  return node;
+}
+function action(id, label, click) {
+  const node = element("button", id, label);
+  node.type = "button";
+  node.onclick = click;
+  return node;
+}
+function select(id, label) {
+  const node = element("select", id);
+  node.setAttribute("aria-label", label);
+  node.add(new Option(label, ""));
+  return node;
+}
+function fold(s) {
+  return s
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+const discoveryLabels = {
+  ru: ["Сортировка", "По студии", "Избранное", "Искать в витрине"],
+  en: ["Sort by", "Studio", "Favorites", "Search studio catalogue"],
+  es: ["Ordenar", "Por estudio", "Favoritos", "Buscar en el catálogo"],
+  fr: ["Trier par", "Par studio", "Favoris", "Chercher dans le catalogue"],
+  de: ["Sortieren", "Nach Studio", "Favoriten", "Im Katalog suchen"],
+  pt: ["Ordenar", "Por estúdio", "Favoritos", "Pesquisar no catálogo"],
+  it: ["Ordina", "Per studio", "Preferiti", "Cerca nel catalogo"],
+  zh: ["排序", "按工作室", "收藏", "在目录中搜索"],
+};
+export function mountShowcase({ lang, locale, show, mayVisit, showTiles }) {
+  const [sortText, studioText, savedText, findMore] = discoveryLabels[lang];
+  const collator = new Intl.Collator(locale, { numeric: true });
+  const saved = new Set();
+  const savedPrefix = "feltwing.studio.saved.";
+  const pinned = action("showcase-favorites", savedText, () => {
+    pinned.setAttribute("aria-pressed", String(pinned.getAttribute("aria-pressed") !== "true"));
+    filter();
+  });
+  pinned.prepend(icon("star"));
+  pinned.setAttribute("aria-pressed", "false");
+  function compare(a, b, mode) {
+    const titleOrder = collator.compare(a.title, b.title);
+    if (mode === "studio") return collator.compare(a.provider, b.provider) || titleOrder;
+    return mode === "reverse" ? -titleOrder : titleOrder;
+  }
+  const [demosText, badgeText, availableText, outside, confirm, blocked] = studioLabels[lang];
+  const browser = location.origin !== "https://appassets.androidplatform.net";
+  const [
+    title,
+    back,
+    only,
+    notice,
+    searchText,
+    allStudios,
+    allGames,
+    slots,
+    live,
+    table,
+    instant,
+    other,
+    resetText,
+    emptyText,
+    loading,
+    error,
+    prevText,
+    nextText,
+    allText,
+    more,
+    results,
+    pageText,
+    alphabetical,
+    featured,
+  ] = translations[lang];
+  const kinds = { slots, live, table, instant, other };
+  const format = new Intl.NumberFormat(locale).format;
+  const pageSize = 20;
+  const lobby = document.querySelector("#lobby");
+  const bar = el("div", "studio-bar");
+  const shelves = element("section", "studio-shelves");
+  const panel = element("section", "showcase");
+  panel.setAttribute("aria-labelledby", "showcase-title");
+  panel.hidden = true;
+  const heading = element("div", "showcase-title", title);
+  heading.prepend(icon("grid"));
+  heading.setAttribute("role", "heading");
+  heading.setAttribute("aria-level", "1");
+  heading.tabIndex = -1;
+  const close = action("showcase-close", `← ${back}`, () => {
+    location.hash = "lobby";
+  });
+  const intro = el("div", "studio-intro");
+  intro.append(heading, el("span", "studio-note", only), close);
+  const filters = el("div", "studio-filters");
+  const query = element("input", "showcase-search");
+  query.type = "search";
+  query.maxLength = 128;
+  query.placeholder = searchText;
+  query.setAttribute("aria-label", searchText);
+  query.setAttribute("aria-keyshortcuts", "/");
+  const field = el("label", "studio-query");
+  field.append(icon("search"), query);
+  const provider = select("showcase-provider", allStudios);
+  const category = select("showcase-category", allGames);
+  function orderSelector(id) {
+    const selector = select(id, featured);
+    selector.setAttribute("aria-label", sortText);
+    selector.add(new Option(`A–Z · ${alphabetical}`, "title"));
+    selector.add(new Option(`Z–A · ${alphabetical}`, "reverse"));
+    selector.add(new Option(studioText, "studio"));
+    return selector;
+  }
+  const order = orderSelector("showcase-order");
+  const localOrder = orderSelector("lobby-order");
+  localOrder.onchange = showTiles;
+  const sortBar = el("div", "lobby-sort");
+  const sortLabel = el("label", "", sortText);
+  sortLabel.htmlFor = "lobby-order";
+  const localSearch = lobby.querySelector("#search");
+  const searchMore = action("studio-match", "", () => go("", "", localSearch.value));
+  const clearLocal = action("lobby-reset", resetText, () => {
+    for (const node of lobby.querySelectorAll(".filters input,.filters select")) node.value = "";
+    lobby.querySelector("#favorites").setAttribute("aria-pressed", "false");
+    localOrder.value = "";
+    showTiles();
+    localSearch.focus();
+  });
+  searchMore.hidden = clearLocal.hidden = true;
+  sortBar.append(sortLabel, localOrder, clearLocal, searchMore);
+  lobby.querySelector("#tiles").before(sortBar);
+  const controls = lobby.querySelector(".filters");
+  const desktop = window.matchMedia("(min-width:901px)");
+  function positionOrder() {
+    if (desktop.matches) controls.querySelector("#favorites").before(localOrder);
+    else sortLabel.after(localOrder);
+    sortLabel.hidden = desktop.matches;
+  }
+  positionOrder();
+  desktop.addEventListener("change", positionOrder);
+  function matches() {
+    const terms = localSearch.value.split(/\s+/).map(fold).filter(Boolean);
+    const count = terms.length
+      ? rows.filter((r) => terms.every((term) => r.search.includes(term))).length
+      : 0;
+    searchMore.hidden = !count;
+    if (count) searchMore.textContent = `${findMore} · ${format(count)} →`;
+  }
+  function arrange(visible, catalog, active) {
+    const mode = localOrder.value;
+    if (mode) {
+      const spec = (tile) => catalog[tile.querySelector("a").hash.slice(1)];
+      visible.sort((a, b) => compare(spec(a), spec(b), mode));
+    }
+    clearLocal.hidden = (!mode && !active) || !visible.length;
+    lobby.classList.toggle("narrowed", active);
+    matches();
+  }
+  const reset = action("showcase-reset", resetText, () => {
+    clear();
+    query.focus();
+  });
+  filters.append(field, category, provider, order, reset);
+  const tools = el("div", "studio-toolbar");
+  const demos = action("showcase-demos", demosText, () => {
+    demos.setAttribute("aria-pressed", String(demos.getAttribute("aria-pressed") !== "true"));
+    filter();
+  });
+  demos.hidden = true;
+  const summary = element("p", "showcase-count", loading);
+  tools.append(summary, pinned, demos);
+  summary.setAttribute("role", "status");
+  const grid = element("div", "showcase-grid");
+  grid.className = "studio-grid";
+  const empty = element("p", "showcase-empty", emptyText);
+  const pager = el("div", "studio-pages");
+  const previous = action("showcase-prev", `← ${prevText}`, () => advance(-1));
+  const next = action("showcase-next", `${nextText} →`, () => advance(1));
+  const position = el("span");
+  const jump = element("select", "showcase-page");
+  jump.setAttribute("aria-label", pageText);
+  jump.onchange = () => advance(jump.selectedIndex - page);
+  const pageCount = el("span");
+  position.append(pageText, jump, pageCount);
+  pager.append(previous, position, next);
+  empty.hidden = pager.hidden = filters.hidden = true;
+  panel.append(intro, el("p", "studio-caption", notice), filters, tools, grid, empty, pager);
+  const home = [
+    lobby.querySelector(".heading"),
+    lobby.querySelector(".library"),
+    lobby.querySelector(".feature"),
+    bar,
+    shelves,
+  ];
+  const opener = action("showcase-open", lang === "de" ? "Katalog" : title, () => go());
+  opener.setAttribute("aria-label",title);
+  opener.prepend(icon("grid"));
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", title);
+  const size = el("span", "studio-number");
+  opener.append(size);
+  bar.append(opener);
+  home[0].before(bar);
+  lobby.append(shelves, panel);
+  let rows = [],
+    filtered = [],
+    page = 0,
+    pending,
+    prepared = false;
+  function clear(kind = "", studio = "", term = "") {
+    query.value = term;
+    order.value = "";
+    pinned.setAttribute("aria-pressed", "false");
+    demos.setAttribute("aria-pressed", "false");
+    category.value = kind;
+    provider.value = studio;
+    filter();
+  }
+  function go(kind = "", studio = "", term = "") {
+    pending = { kind, studio, term };
+    if (location.hash === "#showcase") {
+      clear(kind, studio, term);
+      pending = null;
+      heading.focus();
+      window.scrollTo(0, 0);
+    } else location.hash = "showcase";
+  }
+  function visit(item) {
+    const box = element("div", "studio-exit");
+    if (!mayVisit() || !navigator.onLine) {
+      show(item.title, blocked);
+      return;
+    }
+    const link = element("a", "studio-confirm", `${confirm} ↗`);
+    link.className = "primary";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer nofollow";
+    link.referrerPolicy = "no-referrer";
+    link.href = item.page.href;
+    function check(event) {
+      if (mayVisit() && navigator.onLine) return;
+      event.preventDefault();
+      show(item.title, blocked);
+    }
+    link.onclick = link.onauxclick = check;
+    box.append(el("strong", "", `${item.provider} · ${item.page.hostname}`), el("p", "", outside), link);
+    show(item.title, box);
+  }
+  function details(item) {
+    const box = element("div", "preview-details");
+    box.append(
+      picture(item),
+      el("strong", "", `${item.provider} · ${kinds[item.category]}`),
+      el("p", "", item.page ? availableText : notice),
+    );
+    if (item.page) {
+      const button = action("preview-demo", `${demosText} ↗`, () => visit(item));
+      button.className = "primary";
+      box.append(button);
+    }
+    if (rows.some((r) => r.provider === item.provider && r.id !== item.id)) {
+      box.append(
+        action("preview-studio-link", more, () => {
+          box.closest("dialog").close();
+          go("", item.provider);
+        }),
+      );
+    }
+    show(item.title, box);
+  }
+  function setSaved(id, value) {
+    if (value) saved.add(id);
+    else saved.delete(id);
+    for (const button of lobby.querySelectorAll(`.studio-star[data-id="${id}"]`)) {
+      button.setAttribute("aria-pressed", String(value));
+    }
+    if (pinned.getAttribute("aria-pressed") === "true") {
+      const focused = document.activeElement;
+      filter();
+      if (!focused.isConnected) pinned.focus({ preventScroll: true });
+    }
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.key === null) {
+      for (const id of Array.from(saved)) setSaved(id, false);
+    } else if (event.key.startsWith(savedPrefix)) {
+      const id = event.key.slice(savedPrefix.length);
+      if (rows.some((r) => r.id === id)) setSaved(id, event.newValue === "1");
+    }
+  });
+  function card(item) {
+    const button = el("button", "preview-card");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.dataset.preview = item.id;
+    button.onclick = () => details(item);
+    const studio = el("span", "preview-studio", item.provider);
+    const lock = svg("svg", {
+      viewBox: "0 0 18 18",
+      class: "studio-lock",
+      "aria-hidden": "true",
+    });
+    lock.append(
+      svg("path", {
+        d: "M3.5 8.5h11v8h-11ZM6 8V5a3 3 0 0 1 6 0v3M9 12v1.5",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": 1.6,
+      }),
+    );
+    if (item.page) {
+      const badge = el("span", "studio-demo-badge", `${badgeText} ↗`);
+      button.append(badge);
+    } else studio.append(lock);
+    button.append(picture(item), el("strong", "preview-title", item.title), studio);
+    const tile = el("article", "studio-tile");
+    const star = el("button", "studio-star");
+    star.type = "button";
+    star.dataset.id = item.id;
+    star.setAttribute("aria-label", `${savedText} · ${item.title} · ${item.provider}`);
+    star.setAttribute("aria-pressed", String(saved.has(item.id)));
+    star.append(icon("star"));
+    star.onclick = () => {
+      const value = !saved.has(item.id);
+      setSaved(item.id, value);
+      try {
+        if (value) localStorage.setItem(savedPrefix + item.id, "1");
+        else localStorage.removeItem(savedPrefix + item.id);
+      } catch {
+        // In a private context the selection still lasts for this tab.
+      }
+    };
+    tile.append(button, star);
+    return tile;
+  }
+  function render() {
+    const max = Math.ceil(filtered.length / pageSize);
+    const first = page * pageSize;
+    const slice = filtered.slice(first, first + pageSize);
+    grid.replaceChildren(...slice.map(card));
+    empty.hidden = filtered.length !== 0;
+    summary.textContent =
+      results +
+      " · " +
+      format(filtered.length) +
+      (slice.length ? `   /   ${format(first + 1)}–${format(first + slice.length)}` : "");
+    pager.hidden = max < 2;
+    if (jump.length !== max) {
+      jump.replaceChildren(
+        ...Array.from({ length: max }, (_, i) => new Option(format(i + 1), String(i + 1))),
+      );
+    }
+    jump.selectedIndex = page;
+    pageCount.textContent = ` / ${format(max)}`;
+    previous.disabled = page === 0;
+    next.disabled = page + 1 >= max;
+  }
+  function advance(step) {
+    page += step;
+    render();
+    grid.querySelector(".preview-card")?.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: "start" });
+  }
+  function filter() {
+    const terms = query.value.split(/\s+/).map(fold).filter(Boolean);
+    filtered = rows.filter(
+      (r) =>
+        (demos.getAttribute("aria-pressed") !== "true" || r.page) &&
+        (!category.value || r.category === category.value) &&
+        (!provider.value || r.provider === provider.value) &&
+        (pinned.getAttribute("aria-pressed") !== "true" || saved.has(r.id)) &&
+        terms.every((term) => r.search.includes(term)),
+    );
+    if (order.value) filtered.sort((a, b) => compare(a, b, order.value));
+    page = 0;
+    render();
+  }
+  query.oninput = category.onchange = provider.onchange = order.onchange = filter;
+  document.addEventListener("keydown", (e) => {
+    if (
+      panel.hidden ||
+      lobby.hidden ||
+      e.isComposing ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    if (e.target === query && e.key === "Escape") {
+      e.preventDefault();
+      if (query.value) {
+        query.value = "";
+        filter();
+      } else query.blur();
+    } else if (e.key === "/" && !e.target.matches("input,select,textarea,[contenteditable]")) {
+      e.preventDefault();
+      query.focus();
+      query.select();
+    }
+  });
+  function prepare(data) {
+    rows = data.map((r) => ({
+      ...r,
+      page: browser ? studioPage(r) : null,
+      search: fold(`${r.title} ${r.provider}`),
+    }));
+    try {
+      const known = new Set(rows.map((r) => r.id));
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        const id = key?.slice(savedPrefix.length);
+        if (key?.startsWith(savedPrefix) && known.has(id) && localStorage.getItem(key) === "1") saved.add(id);
+      }
+    } catch {
+      // Storage can be disabled.
+    }
+    for (const name of [...new Set(rows.map((r) => r.provider))].sort((a, b) => a.localeCompare(b, locale))) {
+      provider.add(new Option(name, name));
+    }
+    for (const [kind, label] of Object.entries(kinds)) {
+      const group = rows.filter((r) => r.category === kind);
+      if (!group.length) continue;
+      category.add(new Option(label, kind));
+      const link = action(`browse-${kind}`, "", () => go(kind));
+      link.append(
+        icon(kind),
+        el("span", "browse-label", lang === "ru" && kind === "instant" ? "Быстрые" : label),
+        el("span", "studio-number", format(group.length)),
+      );
+      bar.append(link);
+      const line = el("div", "studio-intro");
+      const all = action(`all-${kind}`, `${allText} →`, () => go(kind));
+      all.setAttribute("aria-label", `${label} · ${allText}`);
+      line.append(el("h2", "", label), el("span", "studio-note", only), all);
+      const strip = el("div", "studio-grid studio-strip");
+      const featuredStudios = new Map();
+      for (const item of group) {
+        if (!featuredStudios.has(item.provider)) featuredStudios.set(item.provider, item);
+        if (featuredStudios.size === 5) break;
+      }
+      strip.append(...Array.from(featuredStudios.values(), card));
+      shelves.append(line, strip);
+    }
+    size.textContent = format(rows.length);
+    const count = rows.filter((r) => r.page).length;
+    if (count) {
+      demos.hidden = false;
+      demos.append(el("span", "studio-number", format(count)));
+    }
+    prepared = true;
+    filters.hidden = false;
+    matches();
+    clear(pending?.kind, pending?.studio, pending?.term);
+    pending = null;
+  }
+  import("./showcase-data.js")
+    .then(({ default: data }) => prepare(data))
+    .catch(() => {
+      summary.textContent = error;
+      shelves.hidden = true;
+    });
+  function display(open) {
+    if (panel.hidden === !open) return;
+    for (const node of home) node.hidden = open;
+    panel.hidden = !open;
+    if (open && prepared && pending) {
+      clear(pending.kind, pending.studio, pending.term);
+      pending = null;
+    }
+  }
+  return { title, display, arrange, hidden: () => panel.hidden };
+}

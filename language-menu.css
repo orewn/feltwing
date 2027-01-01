@@ -1,0 +1,112 @@
+.language-picker {
+  --language-menu-ready: 1;
+}
+.language-picker.has-language-menu {
+  padding: 0;
+  border: 0;
+}
+.has-language-menu:focus-within {
+  outline: none;
+}
+.has-language-menu::after {
+  content: none;
+}
+.has-language-menu #language {
+  pointer-events: none;
+}
+#language-trigger {
+  min-width: 54px;
+  padding: 0 9px;
+  gap: 7px;
+  border: 1px solid #516a75;
+  border-radius: 9px;
+}
+#language-trigger::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-2px) rotate(45deg);
+}
+#language-trigger[aria-expanded="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--panel);
+}
+#language-trigger[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.language-flag {
+  display: block;
+  width: 25px;
+  height: auto;
+  flex: none;
+  overflow: hidden;
+  border-radius: 1px;
+  outline: 1px solid #ffffff2b;
+  outline-offset: -1px;
+  forced-color-adjust: none;
+}
+#language-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 7px);
+  right: 0;
+  width: min(218px, 90vw);
+  max-height: calc(var(--view-height, 100dvh) - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border: 1px solid #526773;
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 8px 18px #05090b4d, 0 20px 52px #05090b52;
+  scrollbar-width: thin;
+}
+#language-menu button {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) 15px;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  font-size: 15px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#language-menu [aria-checked="true"] {
+  color: var(--gold);
+  background: #f7ce8714;
+}
+#language-menu [aria-checked="true"]::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: translate(2px, -1px) rotate(45deg);
+}
+#language-menu button:focus-visible,
+#language-trigger:focus-visible {
+  outline: 2px solid #9eece2;
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  #language-menu button:hover,
+  #language-trigger:hover {
+    background-color: #30434d;
+  }
+}
+@media (max-width: 740px) {
+  #language-trigger #lang-code {
+    display: none;
+  }
+}
+@media (max-width: 465px) {
+  #language-menu {
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
