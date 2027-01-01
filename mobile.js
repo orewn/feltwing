@@ -1,5 +1,5 @@
-import { lang, locale, t } from "./labels.js?v=d74feca1485fc168";
-import { el } from "./art.js?v=d74feca1485fc168";
+import { lang, locale, t } from "./labels.js?v=67d11b7c0b80bb78";
+import { el } from "./art.js?v=67d11b7c0b80bb78";
 
 export const standalone = true;
 const copy = {
@@ -94,7 +94,7 @@ const copy = {
 };
 // The Pages build supplies its local guest labels and offline controls here.
 const browserText = {"ru": ["Гостевой профиль без входа и синхронизации с ПК. Демо открываются на сайтах студий и используют отдельный баланс.", "Баланс Feltwing, лимиты, избранное и история хранятся в этом браузере. Очистка данных сайта удалит их."], "en": ["Guest profile without sign-in or PC sync. Demos open on studio websites and use a separate balance.", "Your Feltwing balance, limits, favorites and history stay in this browser. Clearing site data deletes them."], "es": ["Perfil de invitado sin inicio de sesión ni sincronización con el PC. Las demos se abren en las webs de los estudios y usan un saldo aparte.", "El saldo de Feltwing, los límites, los favoritos y el historial se guardan en este navegador. Si borras los datos del sitio, los perderás."], "de": ["Gastprofil ohne Anmeldung oder PC-Synchronisierung. Demos öffnen sich auf den Websites der Studios und nutzen ein eigenes Guthaben.", "Dein Feltwing-Guthaben, deine Limits, Favoriten und dein Verlauf bleiben in diesem Browser. Wenn du die Websitedaten löschst, gehen sie verloren."], "fr": ["Profil invité sans connexion à un compte ni synchronisation avec un PC. Les démos s’ouvrent sur les sites des studios avec un solde distinct.", "Le solde Feltwing, les limites, les favoris et l’historique restent dans ce navigateur. Effacer les données du site les supprime."], "pt": ["Perfil de visitante sem login nem sincronização com o PC. As demos abrem nos sites dos estúdios e usam um saldo separado.", "O saldo da Feltwing, os limites, os favoritos e o histórico ficam neste navegador. Limpar os dados do site apaga essas informações."], "it": ["Profilo ospite senza accesso né sincronizzazione con il PC. Le demo si aprono sui siti degli studi e usano un saldo separato.", "Il saldo Feltwing, i limiti, i preferiti e la cronologia restano in questo browser. Se cancelli i dati del sito, li perderai."], "zh": ["访客资料无需登录，无法与电脑同步。试玩版会在工作室网站上打开，使用单独的余额。", "Feltwing 积分余额、限额、收藏和历史记录保存在此浏览器中。清除网站数据会将其删除。"]}[lang];
-import {cacheControls} from "./pages-cache.js?v=d74feca1485fc168";
+import {cacheControls} from "./pages-cache.js?v=67d11b7c0b80bb78";
 const [installLabel, download, device, reset, apkSaved, requirements, pairing, network, apkGuest] = copy[lang];
 export { download, device, reset };
 export const [guest, saved] = browserText ?? [apkGuest, apkSaved];

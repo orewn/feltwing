@@ -1,5 +1,5 @@
 // Per-pack limits are enforced again by the selected demo engine.
-import { el } from "./art.js?v=d74feca1485fc168";
+import { el } from "./art.js?v=67d11b7c0b80bb78";
 
 const limits = { amber: 5, tide: 3 };
 const words = {
@@ -244,7 +244,6 @@ export function promotions({ lang, post, show, date, now, blocked, enabled, mess
       warning.textContent = "";
       try {
         const request = { pack, request: crypto.randomUUID(), index: list.length + 1, adult: true };
-        try { localStorage.setItem(playedKey, "1"); } catch { /* Storage is optional. */ }
         const fresh = verified(await post("spin", request));
         const actual = fresh.find(r => r.request === request.request && r.index === request.index && r.pack === pack);
         if (!actual) throw new Error("invalid");
@@ -347,12 +346,10 @@ export function promotions({ lang, post, show, date, now, blocked, enabled, mess
   });
   reduce.addEventListener("change", interrupt);
   const playedKey = "feltwing.offers.played";
-  let checked = false;
-  async function restore(profile = false) {
+  async function restore() {
     if (!enabled() || active) return;
     const current = owner;
     try {
-      if (!profile && !localStorage.getItem(playedKey)) return;
       const data = verified(await post("packs"));
       if (owner === current && enabled() && !active) paint(data);
     } catch { /* The next explicit open reconciles progress. */ }
@@ -363,21 +360,20 @@ export function promotions({ lang, post, show, date, now, blocked, enabled, mess
     clearTimeout(restoreTimer);
     restoreTimer = setTimeout(restore, 300);
   });
-  function access(current, profile = false) {
+  function access(account) {
+    const current = account?.csrf || account?.started;
     if (owner !== current) {
       owner = current;
-      acknowledged = checked = false;
+      acknowledged = false;
       clearTimeout(active?.timer);
       interrupt();
       active = null;
       latest = [];
       paint(latest);
+      // Local devices read IndexedDB. The PC flags returning guests with receipts.
+      if (account && (!account.csrf || account.role === "player" || account.hasPacks)) restore();
     }
     entry.hidden = rail.hidden = !enabled();
-    if (!checked && enabled()) {
-      checked = true;
-      restore(profile);
-    }
     active?.refresh?.();
   }
   paint([]);

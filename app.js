@@ -1,13 +1,13 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=d74feca1485fc168";
-import { mountLanguageMenu } from "./language-menu.js?v=d74feca1485fc168";
-import { promotions } from "./promotions.js?v=d74feca1485fc168";
-import { mountShowcase } from "./showcase.js?v=d74feca1485fc168";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=d74feca1485fc168";
-import { animateRound } from "./round-motion.js?v=d74feca1485fc168";
-import { instructions, outcomes } from "./outcomes.js?v=d74feca1485fc168";
-import { watchViewport } from "./viewport.js?v=d74feca1485fc168";
-import { watchSession } from "./session.js?v=d74feca1485fc168";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=d74feca1485fc168";
+import { languages, locale, lang, t, describe } from "./labels.js?v=67d11b7c0b80bb78";
+import { mountLanguageMenu } from "./language-menu.js?v=67d11b7c0b80bb78";
+import { promotions } from "./promotions.js?v=67d11b7c0b80bb78";
+import { mountShowcase } from "./showcase.js?v=67d11b7c0b80bb78";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=67d11b7c0b80bb78";
+import { animateRound } from "./round-motion.js?v=67d11b7c0b80bb78";
+import { instructions, outcomes } from "./outcomes.js?v=67d11b7c0b80bb78";
+import { watchViewport } from "./viewport.js?v=67d11b7c0b80bb78";
+import { watchSession } from "./session.js?v=67d11b7c0b80bb78";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=67d11b7c0b80bb78";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -734,7 +734,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=d74feca1485fc168");
+  const { offlinePost } = await import("./offline.js?v=67d11b7c0b80bb78");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept", "spin"].includes(method)) session.notify("changed");
   return result;
@@ -751,7 +751,7 @@ function update(a) {
   }
   account = a;
   offset = a.now - Date.now();
-  offers.access(account.csrf ?? account.started, account.role === "player");
+  offers.access(account);
 
   guestLoaded();
   if (first && a.catalog) recover();
@@ -1547,7 +1547,7 @@ function checkTime() {
   if (document.hidden || !account || account.role === "auditor" || session?.closed) return;
   if (account.paused && !$("#pause-banner").hidden && account.paused <= now()) {
     status();
-    offers.access(account.csrf ?? account.started, account.role === "player");
+    offers.access(account);
   }
   // Refresh at a UTC boundary without extending a web session. Back off while offline.
   if (!busy && midnight(account.now) !== midnight(now()) && Date.now() >= retryDayAfter) {
