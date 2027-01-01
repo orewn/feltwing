@@ -1,7 +1,7 @@
 {
   "name": "Feltwing Demo",
   "short_name": "Feltwing",
-  "id": "./",
+  "id": "/feltwing/",
   "scope": "./",
   "start_url": "./#lobby",
   "display": "standalone",

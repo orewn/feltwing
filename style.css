@@ -2253,3 +2253,67 @@ dialog:has(.chances) {
     gap: 8px;
   }
 }
+/* The web app, the browser's offline copy and the APK have separate lifecycles. */
+.app-info section h3 {
+  color: var(--gold);
+  font-size: 18px;
+  line-height: 1.3;
+}
+.app-info > section + section,
+.app-info .web-installation > h3 {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 18px;
+}
+.app-info .install-steps {
+  padding-inline-start: 24px;
+  margin: 8px 0 16px;
+}
+.install-steps li {
+  padding-inline-start: 4px;
+  margin-block: 7px;
+}
+.install-steps li::marker {
+  font-weight: 700;
+  color: var(--gold);
+}
+#content .install-tip,
+#content .apk-installation > p:last-child {
+  font-size: 14px;
+  color: var(--muted);
+}
+#content .installed,
+#offline-status[data-state="ready"] {
+  color: #9eece2;
+}
+#offline-status[data-state="error"] {
+  color: var(--ruby);
+}
+.app-info :is(.primary, .secondary, .quiet) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  text-align: center;
+}
+#web-install {
+  margin-bottom: 16px;
+}
+.app-info .apk-download .secondary,
+.app-info #offline-remove {
+  margin-top: 8px;
+}
+.app-info summary {
+  scroll-margin-top: 80px;
+}
+.apk-download {
+  margin-bottom: 10px;
+}
+.app-info .app-identity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.app-info .app-identity img {
+  border-radius: 10px;
+}

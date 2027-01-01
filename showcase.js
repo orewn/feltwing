@@ -320,10 +320,11 @@ const themes = [
   [/lightning|electric|thunder|power|chaos/i, "bolt"],
   [/star|space|galaxy/i, "star"],
   [/gem|diamond|jewel|crystal/i, "gem"],
-  [/pirate|ship|island|treasure/i, "ship"],
+  [/pirate|ship|island|treasure|uncharted seas/i, "ship"],
   [/7|seven/i, "seven"],
   [/wild west|cowboy|wanted|horse/i, "horseshoe"],
   [/lucky|irish|clover/i, "clover"],
+  [/zodiac/i, "sun"],
 ];
 function svg(tag, attrs) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -395,7 +396,18 @@ const discoveryLabels = {
   it: ["Ordina", "Per studio", "Preferiti", "Cerca nel catalogo"],
   zh: ["排序", "按工作室", "收藏", "在目录中搜索"],
 };
-export function mountShowcase({ lang, locale, show, mayVisit, showTiles }) {
+const studioHeadings = {
+  ru: "Игры студий", en: "Studio games", es: "Juegos de estudios", de: "Studiospiele",
+  fr: "Jeux des studios", it: "Giochi degli studi", pt: "Jogos de estúdios", zh: "工作室游戏",
+};
+// Editorial order, independent of user activity and of whether a link is available in this client.
+const picks = [
+  "Gates of Olympus", "Book of Dead", "Starburst", "Clover Craze", "Rocket Dice", "Iron Bank 2",
+  "1429 Uncharted Seas", "Wanted Dead Or a Wild", "4 Winter Moons", "Avalon Gold", "10 Flaming Bisons",
+  "12 Zodiacs", "Book of Shadows",
+];
+
+export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryText }) {
   const [sortText, studioText, savedText, findMore] = discoveryLabels[lang];
   const collator = new Intl.Collator(locale, { numeric: true });
   const saved = new Set();
@@ -551,11 +563,33 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles }) {
   pager.append(previous, position, next);
   empty.hidden = pager.hidden = filters.hidden = true;
   panel.append(intro, el("p", "studio-caption", notice), filters, tools, grid, empty, pager);
+  const spotlight = element("section", "home-studios");
+  spotlight.setAttribute("aria-labelledby", "home-title");
+  const caption = element("h2", "home-title", studioHeadings[lang]);
+  const picker = select("home-provider", allStudios);
+  const full = action("home-all", "", () => go("", picker.value));
+  const selection = element("div", "home-grid");
+  selection.className = "studio-grid";
+  const progress = element("span", "home-progress", loading);
+  progress.setAttribute("role", "status");
+  const prior = action("home-prev", "", null);
+  const after = action("home-next", "", null);
+  for (const [button, label] of [[prior, prevText], [after, nextText]]) {
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-controls", selection.id);
+  }
+  const options = el("div", "home-options");
+  options.append(picker, full, prior, after);
+  options.hidden = true;
+  const toolsRow = el("div", "home-heading");
+  toolsRow.append(caption, options, lobby.querySelector("#install"));
+  spotlight.append(toolsRow, progress, selection);
   const home = [
     lobby.querySelector(".heading"),
     lobby.querySelector(".library"),
     lobby.querySelector(".feature"),
     bar,
+    spotlight,
     shelves,
   ];
   const opener = action("showcase-open", lang === "de" ? "Katalog" : title, () => go());
@@ -566,7 +600,8 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles }) {
   const size = el("span", "studio-number");
   opener.append(size);
   bar.append(opener);
-  home[0].before(bar);
+  home[0].before(spotlight, bar);
+  home[0].append(el("span", "local-studio", "Feltwing"));
   lobby.append(shelves, panel);
   let rows = [],
     filtered = [],
@@ -765,6 +800,75 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles }) {
       query.select();
     }
   });
+  function fillSpotlight() {
+    const byStudio = new Map();
+    for (const item of rows) {
+      if (!byStudio.has(item.provider)) byStudio.set(item.provider, []);
+      byStudio.get(item.provider).push(item);
+    }
+    const preferred = new Map();
+    for (const name of picks) {
+      const item = rows.find((entry) => entry.title === name);
+      if (item) preferred.set(item.provider, item);
+    }
+    for (const [name, group] of byStudio) {
+      if (!preferred.has(name)) preferred.set(name, group[0]);
+    }
+    const featured = [...preferred.values()];
+    for (const option of Array.from(provider.options).slice(1)) {
+      picker.add(new Option(option.text, option.value));
+    }
+    let list = featured;
+    let start = 0;
+    const sizes = [560, 780, 1040].map((min) => matchMedia(`(min-width: ${min}px)`));
+    const columns = () => [2, 3, 4, 6][sizes.filter((s) => s.matches).length];
+    function draw() {
+      const count = columns();
+      start = Math.min(start, Math.max(0, list.length - count));
+      const visible = list.slice(start, start + count);
+      selection.replaceChildren(...visible.map(card));
+      prior.setAttribute("aria-disabled", String(start === 0));
+      after.setAttribute("aria-disabled", String(start + count >= list.length));
+      prior.hidden = after.hidden = list.length <= count;
+      progress.textContent = `${format(start + 1)}–${format(start + visible.length)} / ${format(list.length)}`;
+    }
+    function movePage(direction) {
+      const step = columns();
+      const next = direction > 0 ? (Math.floor(start / step) + 1) * step
+        : Math.max(0, (Math.ceil(start / step) - 1) * step);
+      if ((direction > 0 && start + step >= list.length) || start === next) return;
+      start = next;
+      draw();
+    }
+    prior.onclick = () => movePage(-1);
+    after.onclick = () => movePage(1);
+    for (const size of sizes) size.addEventListener("change", draw);
+    picker.onchange = () => {
+      start = 0;
+      list = byStudio.get(picker.value) || featured;
+      const count = picker.value ? list.length : rows.length;
+      full.replaceChildren(icon("search"), el("span", "home-label", allText), el("span", "", format(count)));
+      full.setAttribute("aria-label", `${picker.value || allStudios} · ${allText} · ${format(count)}`);
+      draw();
+    };
+    picker.onchange();
+    options.hidden = false;
+    progress.className = "home-sr";
+    let touch;
+    selection.addEventListener("touchstart", (event) => {
+      touch = event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    selection.addEventListener("touchcancel", () => { touch = null; });
+    selection.addEventListener("touchend", (event) => {
+      if (!touch || event.touches.length) return;
+      const end = event.changedTouches[0];
+      const dx = end.clientX - touch.clientX;
+      const dy = end.clientY - touch.clientY;
+      touch = null;
+      if (Math.abs(dx) > Math.max(48, 2 * Math.abs(dy))) movePage(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
   function prepare(data) {
     rows = data.map((r) => ({
       ...r,
@@ -808,6 +912,7 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles }) {
       strip.append(...Array.from(featuredStudios.values(), card));
       shelves.append(line, strip);
     }
+    fillSpotlight();
     size.textContent = format(rows.length);
     const count = rows.filter((r) => r.page).length;
     if (count) {
@@ -824,6 +929,9 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles }) {
     .then(({ default: data }) => prepare(data))
     .catch(() => {
       summary.textContent = error;
+      progress.textContent = error;
+      const retry = action("home-retry", retryText, () => location.reload());
+      progress.append(" ", retry);
       shelves.hidden = true;
     });
   function display(open) {

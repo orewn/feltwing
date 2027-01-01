@@ -1229,7 +1229,7 @@ $("#favorites").onclick = () => {
   showTiles();
 };
 const showcase = mountShowcase({
-  lang, locale, show, showTiles,
+  lang, locale, show, showTiles, retryText: t("Повторить"),
   mayVisit: () => account && account.role !== "auditor" && !session?.closed &&
     account.paused <= now() && account.spent < account.cap,
 });

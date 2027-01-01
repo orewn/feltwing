@@ -1099,3 +1099,170 @@ dialog::backdrop {
     border: 1px solid ButtonText;
   }
 }
+
+/* One editorial row, then the entire directory and the local tables. */
+.home-heading, .home-options:where(:not([hidden])) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home-heading {
+  margin: 15px 0 11px;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+#home-title {
+  font: 650 clamp(19px, 2.2vw, 24px)/1.2 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+#home-studios #install {
+  border-radius: 8px;
+  border: 1px solid var(--brass-edge);
+  padding: 7px 12px;
+  min-height: 44px;
+  background: #302b1e;
+  font-weight: 650;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.home-options {
+  min-width: 0;
+  flex: 1;
+}
+#home-provider {
+  max-width: 42%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #48615c;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 16px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+#home-all {
+  margin-left: auto;
+  color: var(--gold);
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.28;
+  padding: 4px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#home-studios #home-all .icon { width: 19px; height: 19px; flex: none; }
+#home-prev, #home-next {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #496560;
+  color: var(--gold);
+  background: var(--panel);
+}
+#home-prev::before, #home-next::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: translateX(-2px) rotate(45deg);
+}
+#home-prev::before {
+  transform: translateX(2px) rotate(-135deg);
+}
+.home-options button[aria-disabled="true"] {
+  opacity: .46;
+  cursor: default;
+}
+#home-progress {
+  color: var(--muted);
+  font-size: 14px;
+}
+#home-retry {
+  padding: 6px 10px;
+  color: var(--gold);
+  font-weight: 600;
+  min-height: 44px;
+}
+#home-progress.home-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#home-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 13px;
+  touch-action: pan-y pinch-zoom;
+}
+#home-grid .preview-title {
+  line-height: 1.22;
+  font-size: 16px;
+}
+#lobby #home-grid .preview-card {
+  background: transparent;
+  border: none;
+  padding: 0 0 4px;
+  gap: 4px;
+}
+#home-grid .preview-title, #home-grid .preview-studio {
+  padding-inline: 2px;
+}
+#lobby #home-grid .preview-art {
+  border-radius: 9px;
+  outline: 1px solid #ebcb8647;
+  outline-offset: -1px;
+}
+.local-studio {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--gold);
+}
+#lobby > .heading #total {
+  order: 1;
+}
+@media (hover: hover) {
+  #lobby #home-grid .preview-card:hover .preview-art {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+  }
+  #home-studios :is(#install, #home-prev, #home-next):hover:not([aria-disabled=true]) {
+    background-color: #414032;
+    border-color: var(--gold);
+  }
+  #home-all:hover {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #home-grid .studio-tile {
+    animation: present-game 180ms ease-out;
+  }
+  @keyframes present-game {
+    from { opacity: .7; transform: translateY(4px); }
+  }
+}
+@media (max-width: 1039.98px) {
+  #home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 779.98px) {
+  #home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-heading { margin-block: 10px; gap: 6px; }
+  .home-options:not([hidden]) { flex-basis: 100%; order: 1; gap: 6px; }
+  #home-studios #install { padding-inline: 8px; }
+  #home-provider { padding-inline: 5px; }
+  #home-all { font-size: 14px; }
+}
+@media (max-width: 559.98px) {
+  #home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #home-grid .preview-title { font-size: 15px; }
+  #home-provider { max-width: 55%; width: 100%; flex: 1; }
+  #home-all { padding-inline: 0; gap: 4px; flex: none; }
+  #home-all .home-label { display: none; }
+  #home-studios #home-all .icon { width: 17px; height: 17px; }
+  #home-grid .studio-demo-badge { padding: 2px 5px; right: 5px; top: 6px; }
+  #home-studios #install { font-size: 13px; }
+}
