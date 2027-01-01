@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=faf96af5c7c752bc";
+import { el, icon } from "./art.js?v=81a89b627edf2f7f";
 
-import { studioPage, coverSize } from "./studio-pages.js?v=faf96af5c7c752bc";
+import { studioPage, coverSize } from "./studio-pages.js?v=81a89b627edf2f7f";
 
 // The catalogue distinguishes a studio page from an actual public demo URL.
 const playLabels = {
@@ -15,14 +15,14 @@ const playLabels = {
 };
 
 const studioInstructions = {
-  ru: "На сайте студии нажмите Play Demo. У игры свой тестовый баланс. Доступ зависит от региона.",
-  en: "Choose Play Demo on the studio site. The game uses separate test credits and may be unavailable in your region.",
-  de: "Auf der Studioseite „Play Demo“ wählen. Eigenes Testguthaben. Die Verfügbarkeit hängt von der Region ab.",
-  es: "Pulsa Play Demo en la web del estudio. El saldo de prueba es independiente. La disponibilidad varía según la región.",
-  fr: "Choisissez Play Demo sur le site du studio. Le solde de démo est distinct. La disponibilité dépend de votre région.",
-  pt: "Selecione Play Demo no site do estúdio. O saldo de teste é separado. A disponibilidade depende da região.",
-  it: "Seleziona Play Demo sul sito dello studio. Il saldo di prova è separato. La disponibilità varia in base alla zona.",
-  zh: "在工作室网站上选择 Play Demo。试玩余额单独计算，可用性取决于所在地区。",
+  ru: "На сайте студии нажмите «{button}». У игры свой тестовый баланс. Доступ зависит от региона.",
+  en: "Choose “{button}” on the studio site. The game uses separate test credits and may be unavailable in your region.",
+  de: "Auf der Studioseite „{button}“ wählen. Eigenes Testguthaben. Die Verfügbarkeit hängt von der Region ab.",
+  es: "Pulsa «{button}» en la web del estudio. El saldo de prueba es independiente. La disponibilidad varía según la región.",
+  fr: "Choisissez « {button} » sur le site du studio. Le solde de démo est distinct. La disponibilité dépend de votre région.",
+  pt: "Selecione “{button}” no site do estúdio. O saldo de teste é separado. A disponibilidade depende da região.",
+  it: "Seleziona “{button}” sul sito dello studio. Il saldo di prova è separato. La disponibilità varia in base alla zona.",
+  zh: "在工作室网站上选择“{button}”。试玩余额单独计算，可用性取决于所在地区。",
 };
 
 const sessionLabels = {
@@ -547,6 +547,19 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   const field = el("label", "studio-query");
   field.append(icon("search"), query);
   const provider = select("showcase-provider", allStudios);
+  let studioNames = [];
+  let showingDemoStudios = false;
+  const demoCounts = new Map();
+  function showStudios(demoOnly) {
+    if (showingDemoStudios === demoOnly) return;
+    showingDemoStudios = demoOnly;
+    const previous = provider.value;
+    const names = demoOnly ? studioNames.filter((name) => demoCounts.has(name)) : studioNames;
+    provider.replaceChildren(new Option(allStudios, ""), ...names.map((name) =>
+      new Option(demoOnly ? `${name} · ${format(demoCounts.get(name))}` : name, name),
+    ));
+    provider.value = names.includes(previous) ? previous : "";
+  }
   const category = select("showcase-category", allGames);
   function orderSelector(id) {
     const selector = select(id, featured);
@@ -619,11 +632,13 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     else {
       demos.setAttribute("aria-pressed","false");
       direct.setAttribute("aria-pressed","true");
+      showStudios(true);
       history.replaceState(null,"","#demos");
     }
     filter();
   });
   function resetLaunch() {
+    showStudios(false);
     direct.setAttribute("aria-pressed", "false");
     if (location.hash === "#demos") history.replaceState(null,"","#showcase");
   }
@@ -710,8 +725,10 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     pending,
     prepared = false;
   function clear(kind = "", studio = "", term = "", launch = false) {
-    if (launch && !direct.hidden) direct.setAttribute("aria-pressed", "true");
-    else resetLaunch();
+    if (launch && !direct.hidden) {
+      direct.setAttribute("aria-pressed", "true");
+      showStudios(true);
+    } else resetLaunch();
     query.value = term;
     order.value = "";
     pinned.setAttribute("aria-pressed", "false");
@@ -809,8 +826,8 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
   }
   function details(item) {
     const box = element("div", "preview-details");
-    const demoHint = item.direct && item.provider !== "Endorphina"
-      ? studioInstructions[lang] : separate;
+    const demoHint = item.direct && item.listing.button
+      ? studioInstructions[lang].replace("{button}", item.listing.button) : separate;
     box.append(
       picture(item),
       el("strong", "", `${item.provider} · ${kinds[item.category]}`),
@@ -835,7 +852,11 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       box.append(
         action("preview-studio-link", more, () => {
           box.closest("dialog").close();
-          go("", item.provider);
+          if (item.direct && location.hash === "#demos") {
+            clear("", item.provider, "", true);
+            heading.focus();
+            window.scrollTo(0, 0);
+          } else go("", item.provider);
         }),
       );
     }
@@ -1073,7 +1094,8 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     } catch {
       // Storage can be disabled.
     }
-    for (const name of [...new Set(rows.map((r) => r.provider))].sort((a, b) => a.localeCompare(b, locale))) {
+    studioNames = [...new Set(rows.map((r) => r.provider))].sort((a, b) => a.localeCompare(b, locale));
+    for (const name of studioNames) {
       provider.add(new Option(name, name));
     }
     for (const [kind, label] of Object.entries(kinds)) {
@@ -1113,7 +1135,7 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
       pending = null;
     }
   }
-  import("./showcase-data.js?v=faf96af5c7c752bc")
+  import("./showcase-data.js?v=81a89b627edf2f7f")
     .then(({ default: data }) => guestReady.then(() => prepare(data)))
     .catch(() => {
       summary.textContent = error;
@@ -1138,7 +1160,13 @@ export function mountShowcase({ guestReady, localTitle, lang, locale, show, mayV
     const count = rows.filter((r) => r.available).length;
     demos.hidden = !count;
     demos.replaceChildren(origins === null ? pagesText : demosText, el("span", "studio-number", format(count)));
-    const total = rows.filter(r=>r.direct).length;
+    demoCounts.clear();
+    let total = 0;
+    for (const row of rows) {
+      if (!row.direct) continue;
+      total++;
+      demoCounts.set(row.provider, (demoCounts.get(row.provider) ?? 0) + 1);
+    }
     direct.hidden = openDirect.hidden = !total;
     if (!total) resetLaunch();
     direct.replaceChildren(badgeText, el("span","studio-number",format(total)));

@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=faf96af5c7c752bc";
-import { mountLanguageMenu } from "./language-menu.js?v=faf96af5c7c752bc";
-import { mountShowcase } from "./showcase.js?v=faf96af5c7c752bc";
-import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=faf96af5c7c752bc";
-import { animateRound } from "./round-motion.js?v=faf96af5c7c752bc";
-import { instructions, outcomes } from "./outcomes.js?v=faf96af5c7c752bc";
-import { watchViewport } from "./viewport.js?v=faf96af5c7c752bc";
-import { watchSession } from "./session.js?v=faf96af5c7c752bc";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=faf96af5c7c752bc";
+import { languages, locale, lang, t, describe } from "./labels.js?v=81a89b627edf2f7f";
+import { mountLanguageMenu } from "./language-menu.js?v=81a89b627edf2f7f";
+import { mountShowcase } from "./showcase.js?v=81a89b627edf2f7f";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=81a89b627edf2f7f";
+import { animateRound } from "./round-motion.js?v=81a89b627edf2f7f";
+import { instructions, outcomes } from "./outcomes.js?v=81a89b627edf2f7f";
+import { watchViewport } from "./viewport.js?v=81a89b627edf2f7f";
+import { watchSession } from "./session.js?v=81a89b627edf2f7f";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=81a89b627edf2f7f";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -728,7 +728,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=faf96af5c7c752bc");
+  const { offlinePost } = await import("./offline.js?v=81a89b627edf2f7f");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
