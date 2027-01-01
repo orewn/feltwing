@@ -280,6 +280,10 @@ const diceSeals = {
   a_peaks: "peaks",
   a_relay: "relay",
 };
+// The stationary and projected faces share positions in the same 100-unit square.
+export const pipLayout = ["", "4", "08", "048", "0268", "02468", "023568"].map((digits) =>
+  Array.from(digits, (n) => [27 * ((n % 3) - 1), 27 * (Math.floor(n / 3) - 1)]),
+);
 function die(group, game, token, i) {
   const red = i % 2 === 0;
   group.append(
@@ -294,9 +298,7 @@ function die(group, game, token, i) {
     return;
   }
   const pips = game === "dice" ? token : token.codePointAt(0) - 0x267f;
-  for (const digit of ["", "4", "08", "048", "0268", "02468", "023568"][pips]) {
-    const x = 27 * ((digit % 3) - 1),
-      y = 27 * (Math.floor(digit / 3) - 1);
+  for (const [x, y] of pipLayout[pips]) {
     const dot = circle(9, color, red ? "#832037" : "#c3a273", 1.5, x, y);
     dot.setAttribute("class", "dot");
     group.append(dot);
@@ -464,10 +466,13 @@ function pieces(game, spec, result) {
   }
   return board;
 }
-export function draw(game, round, spec) {
-  const canvas = document.querySelector("#art");
+export function createBoard(game, round, spec) {
   const board = game === "wheel" ? wheel(spec, round?.result) : pieces(game, spec, round?.result);
   if (round) board.classList.add("revealed");
-  canvas.replaceChildren(board);
+  return board;
+}
+export function draw(game, round, spec) {
+  const board = createBoard(game, round, spec);
+  document.querySelector("#art").replaceChildren(board);
   return board;
 }

@@ -1,4 +1,4 @@
-import { at, die, circle, cream, ink, ivory, path, ruby, svg } from "./art.js?v=31e8f8fc124a866d";
+import { at, die, circle, cream, ink, ivory, path, pipLayout, ruby, svg } from "./art.js?v=2a03c4553a3a85d4";
 
 // A die moves as a rigid cube. Orient the die from its confirmed top face;
 // opposite faces sum to seven and the handedness never changes.
@@ -18,7 +18,6 @@ export function rollDice(board, game, groups, tokens, motion) {
   const duration = Math.max(...launch) + flight;
   const layer = svg("g", { class: "dice-roll", "aria-hidden": "true" });
   board.append(layer);
-  const layout = ["", "4", "08", "048", "0268", "02468", "023568"];
   const dice = groups.map((group, i) => {
     const number = game === "dice" ? tokens[i] : tokens[i].codePointAt(0) - 0x267f;
     const right = [0, 2, 6, 2, 2, 1, 5][number];
@@ -36,10 +35,10 @@ export function rollDice(board, game, groups, tokens, motion) {
       const edge = path("", "none", red ? "#84182e" : "#ba925a", 6);
       const bevel = path("", red ? ruby : ivory, red ? "#ef8876" : "#fff5d0", 1.8);
       const shade = path("", "#130f19");
-      const marks = Array.from(layout[face], (digit) => {
+      const marks = pipLayout[face].map(([x, y]) => {
         const pip = circle(9, red ? cream : ink, red ? "#832037" : "#c3a273", 1.5);
         panel.append(pip);
-        return { pip, u: 0.54 * ((digit % 3) - 1), v: 0.54 * (Math.floor(digit / 3) - 1) };
+        return { pip, u: x / 50, v: y / 50 };
       });
       panel.prepend(edge, bevel);
       panel.append(shade);
@@ -51,10 +50,13 @@ export function rollDice(board, game, groups, tokens, motion) {
 
   motion.frame(duration, (progress) => {
     for (const [i, { group, shadow, cube, sides, back }] of dice.entries()) {
-      const t = Math.min(1, Math.max(0, (progress * duration - launch[i]) / flight));
-      const fade = Math.min(1, t * 24, (1 - t) * 10);
-      back.setAttribute("opacity", Math.max(0, 1 - t * 24));
-      group.setAttribute("opacity", Math.max(0, 1 - (1 - t) * 10));
+      const elapsed = Math.min(1, Math.max(0, (progress * duration - launch[i]) / flight));
+      // Stop the projected face before blending into the engraved artwork.
+      // Keep one surface opaque during the transfer so the felt never shows through.
+      const t = Math.min(1, elapsed / 0.93);
+      const fade = Math.min(1, elapsed * 24, (1 - elapsed) / 0.07);
+      back.setAttribute("opacity", Math.max(0, 1 - elapsed * 24));
+      group.setAttribute("opacity", Math.max(0, Math.min(1, (elapsed - 0.9) / 0.03)));
       cube.setAttribute("opacity", fade);
       if (!fade) {
         shadow.setAttribute("opacity", 0);
@@ -82,7 +84,7 @@ export function rollDice(board, game, groups, tokens, motion) {
         [cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx],
         [cz * sy * cx + sz * sx, sz * sy * cx - cz * sx, cy * cx],
       ];
-      const radius = 32 + 17 * t ** 3;
+      const radius = 32 + 18 * t ** 4 * (5 - 4 * t);
       const lens = 490;
       cube.setAttribute("transform", `translate(${dx} ${dy})`);
       shadow.setAttribute("opacity", 0.46 * fade * (1 - lift / 27));

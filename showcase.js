@@ -1,6 +1,6 @@
-import { el, icon } from "./art.js?v=31e8f8fc124a866d";
+import { el, icon } from "./art.js?v=2a03c4553a3a85d4";
 
-import { studioPage } from "./studio-pages.js?v=31e8f8fc124a866d";
+import { studioPage } from "./studio-pages.js?v=2a03c4553a3a85d4";
 
 const studioLabels = {
   ru: [
@@ -925,7 +925,7 @@ export function mountShowcase({ lang, locale, show, mayVisit, showTiles, retryTe
     clear(pending?.kind, pending?.studio, pending?.term);
     pending = null;
   }
-  import("./showcase-data.js?v=31e8f8fc124a866d")
+  import("./showcase-data.js?v=2a03c4553a3a85d4")
     .then(({ default: data }) => prepare(data))
     .catch(() => {
       summary.textContent = error;

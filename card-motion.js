@@ -1,4 +1,4 @@
-import { at, card, rect } from "./art.js?v=31e8f8fc124a866d";
+import { at, card, rect } from "./art.js?v=2a03c4553a3a85d4";
 
 // Time to spread, time to turn and reveal offsets by seat, in milliseconds.
 const handCues = {
@@ -94,7 +94,8 @@ export function dealCards(game, groups, tokens, motion) {
       // sides at 90 degrees. The minimum projection is the paper's edge.
       const wide = Math.max(0.018, Math.abs(Math.cos(angle)));
       const tilt = 0.115 * lift;
-      const skew = Math.sin(tilt) * lift * side * (turn < 0.5 ? -1 : 1);
+      // The shear must pass continuously through zero as the printed side changes.
+      const skew = -Math.sin(tilt) * lift * side * Math.cos(angle);
       const axis = Math.cos(tilt);
       const project = shortEdge
         ? `matrix(${axis} 0 ${skew} ${wide} 0 0)`

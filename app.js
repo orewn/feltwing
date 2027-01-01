@@ -1,12 +1,12 @@
-import { languages, locale, lang, t, describe } from "./labels.js?v=31e8f8fc124a866d";
-import { mountLanguageMenu } from "./language-menu.js?v=31e8f8fc124a866d";
-import { mountShowcase } from "./showcase.js?v=31e8f8fc124a866d";
-import { draw, el, etch, icon, signs } from "./art.js?v=31e8f8fc124a866d";
-import { animateRound } from "./round-motion.js?v=31e8f8fc124a866d";
-import { instructions, outcomes } from "./outcomes.js?v=31e8f8fc124a866d";
-import { watchViewport } from "./viewport.js?v=31e8f8fc124a866d";
-import { watchSession } from "./session.js?v=31e8f8fc124a866d";
-import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=31e8f8fc124a866d";
+import { languages, locale, lang, t, describe } from "./labels.js?v=2a03c4553a3a85d4";
+import { mountLanguageMenu } from "./language-menu.js?v=2a03c4553a3a85d4";
+import { mountShowcase } from "./showcase.js?v=2a03c4553a3a85d4";
+import { createBoard, draw, el, etch, icon, signs } from "./art.js?v=2a03c4553a3a85d4";
+import { animateRound } from "./round-motion.js?v=2a03c4553a3a85d4";
+import { instructions, outcomes } from "./outcomes.js?v=2a03c4553a3a85d4";
+import { watchViewport } from "./viewport.js?v=2a03c4553a3a85d4";
+import { watchSession } from "./session.js?v=2a03c4553a3a85d4";
+import { showInstall, device, guest, install, saved, reset } from "./mobile.js?v=2a03c4553a3a85d4";
 
 const $ = (selector) => document.querySelector(selector);
 const modal = $("dialog"),
@@ -108,6 +108,7 @@ let game = "cards",
   busy = false,
   pending = null,
   last = null,
+  previousResult = null,
   offset = 0;
 const now = () => Date.now() + offset;
 const session = watchSession({ refresh: syncTab, end: endSession });
@@ -118,6 +119,7 @@ function endSession() {
   if (modal.open) modal.close();
   account = null;
   last = null;
+  previousResult = null;
   pending = null;
   document.title = `${t("Сессия завершена")} · ${brandName}`;
   const page = el("main", "closed-session");
@@ -246,6 +248,7 @@ modal.addEventListener("cancel", (e) => {
   if ($("#close").disabled) e.preventDefault();
 });
 modal.addEventListener("close", () => {
+  if (presentation?.receipt) stopMotion();
   const cancel = Boolean($("#factor-code"));
   clearTimeout(factorTimer);
   content.replaceChildren();
@@ -407,7 +410,23 @@ readSpeed();
 const mode = $("#motion-mode");
 const replayButton = $("#motion-replay");
 let presentation = null;
+function updateReplay(button, active, enabled, full = false) {
+  button.hidden = !enabled;
+  button.disabled = busy && !active;
+  const label = active ? skip : replay;
+  if (button.title === label) return;
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.replaceChildren(icon(active ? "skip" : "replay"));
+  if (full) button.append(label);
+}
+
+function canReplay() {
+  return !!account && !session?.closed && !pending && !reduced.matches && !!speed && account.paused <= now();
+}
+
 function motionControls() {
+  if (session?.closed) return;
   mode.hidden = reduced.matches;
   const label = speed ? `${pace} · ${speed}×` : `${pace} · ${still}`;
   if (mode.dataset.speed !== String(speed)) {
@@ -416,40 +435,38 @@ function motionControls() {
     mode.dataset.speed = String(speed);
     mode.replaceChildren(...(speed ? [icon("pace"), `${speed}×`] : [icon("still")]));
   }
-  replayButton.hidden =
-    reduced.matches || !speed || last?.game !== game || !!pending || account.paused > now();
-  const action = presentation ? skip : replay;
-  if (replayButton.title !== action) {
-    replayButton.title = action;
-    replayButton.setAttribute("aria-label", action);
-    replayButton.replaceChildren(icon(presentation ? "skip" : "replay"));
-  }
-  replayButton.disabled = busy && !presentation;
+  updateReplay(replayButton, !!presentation && !presentation.receipt, canReplay() && last?.game === game);
+  const recorded = $("#receipt-replay");
+  if (recorded) updateReplay(recorded, !!presentation?.receipt, canReplay(), true);
 }
 function stopMotion() {
   presentation?.finish();
 }
-function present(isReplay, previous) {
-  if (
-    !speed ||
-    reduced.matches ||
-    last?.game !== game ||
-    document.hidden ||
-    modal.open ||
-    $("#player").hidden ||
-    session?.closed ||
-    account.paused > now() ||
-    presentation
-  )
-    return;
-  const board = $("#art .game-piece");
-  if (!board) return;
-  const current = { isReplay };
+function frameTable() {
+  // Keep a table in view on small screens, without stealing scroll after a delayed response.
+  const bounds = $(".felt").getBoundingClientRect();
+  const action = $("#play").getBoundingClientRect();
+  const top = window.visualViewport?.offsetTop ?? 0;
+  const bottom = top + (window.visualViewport?.height ?? innerHeight);
+  if (bounds.top >= top && bounds.bottom <= bottom) return;
+  if (action.bottom <= top || action.top >= bottom) return;
+  $(".felt").scrollIntoView({ behavior: "instant", block: "center", inline: "nearest" });
+}
+
+function present(isReplay, receipt = null) {
+  if (session?.closed || document.hidden || presentation || modal.open !== !!receipt) return;
+  if (!receipt && (last?.game !== game || $("#player").hidden)) return;
+  if (!isReplay) frameTable();
+  if (!canReplay()) return;
+  const board = receipt?.board ?? $("#art .game-piece");
+  const round = receipt?.round ?? last;
+  if (!board?.isConnected) return;
+  const current = { isReplay, receipt: !!receipt };
   presentation = current;
   current.finish = animateRound(
     board,
-    game,
-    last,
+    round.game,
+    round,
     speed,
     () => {
       presentation = null;
@@ -458,7 +475,7 @@ function present(isReplay, previous) {
         if (!isReplay) restoreKeyboard($("#play"));
       }
     },
-    previous,
+    receipt ? null : previousResult,
   );
   status();
 }
@@ -510,7 +527,7 @@ function status() {
           ? t("Ставка превышает остаток дневного лимита")
           : "";
   const result = last?.game === game ? `${description(last)}  ·  ${delta(last)}` : games[game][3];
-  const shown = presentation ? (presentation.isReplay ? repeating : revealing) : result;
+  const shown = presentation && !presentation.receipt ? (presentation.isReplay ? repeating : revealing) : result;
   const message = pending && !busy ? t("Результат не получен. Повторите запрос.") : shown;
   // Keep the settled result readable when the NEXT stake would cross a limit.
   const notice = $("#play-block");
@@ -709,7 +726,7 @@ function table(rounds) {
   return result;
 }
 async function post(method, body = {}) {
-  const { offlinePost } = await import("./offline.js?v=31e8f8fc124a866d");
+  const { offlinePost } = await import("./offline.js?v=2a03c4553a3a85d4");
   const result = await offlinePost(method === "sync" ? "state" : method, body);
   if (["play", "pause", "limit", "accept"].includes(method)) session.notify("changed");
   return result;
@@ -727,7 +744,10 @@ function update(a) {
   account = a;
   offset = a.now - Date.now();
   if (first && a.catalog) recover();
-  if (a.round) last = a.round;
+  if (a.round) {
+    previousResult = last?.game === a.round.game ? last.result : null;
+    last = a.round;
+  }
   if (first) navigate();
   if (!first || a.role === "auditor") render();
 }
@@ -834,9 +854,8 @@ function play() {
         throw error;
       });
       remember(null);
-      const previous = last?.game === game ? last.result : null;
       update(result);
-      if (result.round && result.round.game === body.game && body.game === game) present(false, previous);
+      if (result.round && result.round.game === body.game && body.game === game) present(false);
     }).then(() => {
       if (!session?.closed) restoreKeyboard($("#play"));
     });
@@ -877,6 +896,27 @@ function details(id, pairs) {
   }
   return list;
 }
+function receiptPreview(round) {
+  const spec = account.catalog[round.game];
+  if (round.version !== spec.version || !Array.isArray(round.result)) return [];
+  const container = el("div", "receipt-preview");
+  const art = el("div");
+  art.id = "receipt-art";
+  art.setAttribute("aria-hidden", "true");
+  // Each board has its own gradient and clip-path IDs. A receipt can sit above any active table.
+  const board = createBoard(round.game, round, spec);
+  board.setAttribute("width", "100%");
+  board.setAttribute("height", "100%");
+  art.attachShadow({ mode: "open" }).append(board);
+  const playAgain = button("", () => {
+    if (presentation?.receipt) stopMotion();
+    else if (!busy) present(true, { board, round });
+  }, "receipt-replay", "quiet");
+  updateReplay(playAgain, false, canReplay(), true);
+  container.append(art, playAgain);
+  return [container];
+}
+
 function receipt(round, trigger) {
   const previous = modal.open ? [...content.childNodes] : null;
   const previousTitle = $("#dialog-title").textContent;
@@ -899,6 +939,7 @@ function receipt(round, trigger) {
   ]);
   show(
     `${t("Раунд")} №${number(round.id)} · v${round.version}`,
+    ...receiptPreview(round),
     record,
     t("Итог учитывает стоимость хода. Все суммы в виртуальных кредитах."),
     button(previous ? t("Вернуться к истории") : t("Вся история"), back, "back-to-history"),
@@ -1380,7 +1421,7 @@ document.addEventListener("keydown", (event) => {
   if (session?.closed) return;
   // A held key can follow focus from confirmation back to a newly enabled play button.
   if (event.repeat && event.key === "Enter" &&
-      event.target.matches?.("#play,#accept,#retry,#motion-mode,#motion-replay")) {
+      event.target.matches?.("#play,#accept,#retry,#motion-mode,#motion-replay,#receipt-replay")) {
     event.preventDefault();
     return;
   }

@@ -36,6 +36,33 @@
   width: 22px;
   height: 22px;
 }
+.receipt-preview {
+  background: #0b403a;
+  border-radius: 14px;
+  border: 1px solid #3c675d;
+  overflow: hidden;
+}
+#receipt-art {
+  height: clamp(114px, 24vh, 204px);
+  padding: 10px 14px;
+}
+#receipt-replay {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  justify-content: center;
+  border-top: 1px solid #3c675d;
+  color: var(--gold);
+  font-size: 15px;
+}
+#receipt-replay:focus-visible {
+  outline-offset: -4px;
+}
+#receipt-replay .icon {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}
 #play-block {
   color: var(--gold);
   font-size: 15px;
